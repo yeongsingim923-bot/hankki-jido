@@ -1,3 +1,5 @@
+import "../css/pages/ReviewWrite.css"
+
 
 function ReviewWrite() {
 

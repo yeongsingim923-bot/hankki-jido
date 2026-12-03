@@ -1,3 +1,4 @@
+import "../../css/pages/mypages/MyLikes.css"
 
 function MyLikes() {
 

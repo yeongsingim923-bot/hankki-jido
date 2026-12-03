@@ -10,6 +10,7 @@ import MyLikes from "./pages/mypages/MyLikes"
 import MyReview from "./pages/mypages/MyReview"
 import MyRecent from "./pages/mypages/MyRecent"
 import Login from "./pages/Login"
+import MyEdit from "./pages/mypages/MyEdit"
 
 function App() {  
 
@@ -29,6 +30,7 @@ function App() {
                         <Route path="likes" element={<MyLikes />} />
                         <Route path="reviews" element={<MyReview />} />
                         <Route path="recent" element={<MyRecent />} />
+                        <Route path="edit" element={<MyEdit />} />
                     </Route>
                 </Route>
             </Routes>

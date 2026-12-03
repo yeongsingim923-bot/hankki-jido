@@ -1,3 +1,5 @@
+import "../../css/pages/mypages/MyReview.css"
+
 
 function MyReview() {
 

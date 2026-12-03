@@ -1,3 +1,5 @@
+import "../css/pages/Main.css"
+
 
 function Main() {
 

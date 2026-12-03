@@ -1,3 +1,5 @@
+import "../css/pages/StoreDetail.css"
+
 
 function StoreDetail() {
 

@@ -1,3 +1,5 @@
+import "../css/pages/Search.css"
+
 
 function Search() {
 

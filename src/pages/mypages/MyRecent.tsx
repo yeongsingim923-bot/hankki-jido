@@ -1,3 +1,5 @@
+import "../../css/pages/mypages/MyRecent.css"
+
 
 function MyRecent() {
 
