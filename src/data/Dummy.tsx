@@ -59,3 +59,12 @@ export const statusText: Record<StoreStatus, string> = {
     soon: "30분 후 오픈",
     closed: "영업 종료",
 }
+
+/* 사용자 */
+
+export const user = {
+    nickname: "닉네임",
+    profile: "/icon/profileIcon.png",
+    reviewCount: 12,
+    recentCount: 20,
+}
