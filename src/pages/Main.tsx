@@ -36,13 +36,13 @@ function Main() {
             <section className="main-top"> 
                 <div className="inner">
                     <div className="main-top-title">
-                        <h2>이번 주 동성로 TOP 8</h2>
+                        <Link to="/list/all"><h2>이번 주 동성로 TOP 8</h2></Link>                        
 
                         <button type="button" className="top-filter">
                             전체 <span>▾</span>
                         </button>
                     </div>
-
+ 
                     <ul className="store-list">
                         {stores.slice(0, 8).map((store, index) => (
                             <li key={store.id}>
