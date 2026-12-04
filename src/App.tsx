@@ -12,6 +12,10 @@ import MyRecent from "./pages/mypages/MyRecent"
 import Login from "./pages/Login"
 import MyEdit from "./pages/mypages/MyEdit"
 
+{/*관리자용 */}
+import AdminStoreList from "./pages/admin/AdminStoreList"
+import AdminStoreForm from "./pages/admin/AdminStoreForm"
+
 function App() {  
 
     return (
@@ -33,6 +37,11 @@ function App() {
                         <Route path="edit" element={<MyEdit />} />
                     </Route>
                 </Route>
+            
+                {/*관리자용 */}
+                <Route path="/admin" element={<AdminStoreList />} />
+                <Route path="/admin/stores/new" element={<AdminStoreForm />} />
+                <Route path="/admin/stores/:storeId" element={<AdminStoreForm />} />
             </Routes>
         </>
     )
