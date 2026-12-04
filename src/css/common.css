@@ -131,7 +131,8 @@
 }
 
 body {
-    color: var(--color-text);   
+    font-family: 'Pretendard', sans-serif;
+    color: var(--color-text);
     background: var(--color-bg);
 }
 
@@ -158,4 +159,10 @@ button, input, textarea {
 
 button {
     cursor: pointer;
+}
+
+.inner {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
 }

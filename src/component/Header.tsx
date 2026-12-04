@@ -13,30 +13,32 @@ function Header() {
 
     return(
         <header>
-            <div className="header-top">
-                <h1 className="header-logo">
-                    <Link to="/">
-                        한끼지도
-                    </Link>
-                </h1>                
+            <div className="inner">
+                <div className="header-top">
+                    <h1 className="header-logo">
+                        <Link to="/">
+                            한끼지도
+                        </Link>
+                    </h1>                
 
-                <nav className="header-menu">
-                    <Link to="/mypage/likes" aria-label="찜 목록">
-                        <img src="/heartIcon.png" alt="" />
-                    </Link>
+                    <nav className="header-menu">
+                        <Link to="/mypage/likes" aria-label="찜 목록">
+                            <img src="/icon/heartIcon.png" alt="" />
+                        </Link>
 
-                    <Link to="/mypage" aria-label="마이페이지">
-                        <img src="/userIcon.png" alt="" />
-                    </Link>
-                </nav>
+                        <Link to="/mypage" aria-label="마이페이지">
+                            <img src="/icon/userIcon.png" alt="" />
+                        </Link>
+                    </nav>
+                </div>
+
+                {!hideSearch && (
+                    <form className="header-search" role="search">
+                        <img src="/icon/searchIcon.png" alt=""/>
+                        <input type="search" placeholder="가게 이름, 메뉴, 지역으로 검색" />
+                    </form>
+                )}            
             </div>
-
-            {!hideSearch && (
-                <form className="header-search" role="search">
-                    <img src="/searchIcon.png" alt=""/>
-                    <input type="search" placeholder="가게 이름, 메뉴, 지역으로 검색" />
-                </form>
-            )}            
         </header>
     )
 }

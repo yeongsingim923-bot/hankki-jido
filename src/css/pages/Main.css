@@ -1,0 +1,399 @@
+@media (min-width : 768px){
+    .main-category {
+        padding: 46px 68px 0 26px;
+    }
+
+    .main-category .inner {
+        display: flex;
+        flex-direction: column;
+        gap: 37px;
+    }
+
+    .main-category .inner .main-category-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .main-category .inner .main-category-top h2 {
+        font-size: 28px;
+        font-weight: 800;
+    }
+
+    /* 위치 변경 버튼 */
+
+    .main-category .inner .location-btn {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        height: 47px;
+        padding: 0 20px;
+        border: 1px solid var(--color-border);
+        border-radius: 10px;
+        font-size: 18px;
+    }
+
+    .main-category .inner .location-btn img {
+        width: 19px;
+    }
+
+    .main-category .inner .location-btn .location-name {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .main-category .inner .location-btn .location-name::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--color-border);
+    }
+
+    /* 카테고리 목록 */
+
+    .main-category .inner .category-list {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 20px;
+    }
+
+    .main-category .inner .category-list li a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    .main-category .inner .category-list li a img {
+        width: 110px;
+        height: 106px;
+        object-fit: contain;
+    }
+
+    /* TOP 8*/
+
+    .main-top {
+        padding: 89px 24px 64px 24px;
+    }
+
+    .main-top .inner {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .main-top .inner .main-top-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .main-top .inner .main-top-title h2 {
+        font-size: 28px;
+        font-weight: 800;
+    }
+
+    .main-top .inner .top-filter {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 28px;
+        padding: 0 18px;
+        border-radius: 4px;
+        background: var(--color-input);
+        font-size: 14px;
+    }
+
+    .main-top .inner .top-filter span {
+        font-size: 16px;
+        color: var(--color-text-sub);
+    }
+
+    /* 가게 사진 */
+
+    .main-top .inner .store-list {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 48px 20px;
+    }
+
+    .main-top .inner .store-list li a {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .main-top .inner .store-list .store-img {
+        position: relative;
+    }
+
+    .main-top .inner .store-list .store-img img {
+        width: 100%;
+        aspect-ratio: 333 / 240;
+        object-fit: cover;
+        border-radius: 4px;
+    }
+
+    .main-top .inner .store-list .store-name {
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    .main-top .inner .store-list .store-info {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: var(--color-text-sub);
+    }
+
+    .main-top .inner .store-list .store-info img {
+        width: 17px;
+    }
+
+    .main-top .inner .store-list .store-info b {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--color-text);
+    }
+
+    /* 순위 배지 */
+
+    .main-top .inner .store-list .rank {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 4px;
+        background: var(--color-rank-default);
+        color: var(--color-white);
+        font-size: 28px;
+        font-weight: 800;
+    }
+
+    .main-top .inner .store-list .rank-1 {
+        background: var(--color-rank-1);
+    }
+
+    .main-top .inner .store-list .rank-2 {
+        background: var(--color-rank-2);
+    }
+
+    .main-top .inner .store-list .rank-3 {
+        background: var(--color-rank-3);
+    }
+}
+
+@media (min-width : 768px) and (max-width : 1023px){
+
+    .main-category .inner .category-list {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 32px 20px;
+    }
+
+    .main-top .inner .store-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width : 767px) {
+    .main-category {
+        padding: 19px 16px 0 16px;
+    }
+
+    .main-category .inner {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .main-category .inner .main-category-top {
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .main-category .inner .main-category-top h2 {
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    /* 위치 변경 버튼 */
+
+    .main-category .inner .location-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 33px;
+        padding: 0 10px;
+        border: 1px solid var(--color-border);
+        border-radius: 10px;
+        font-size: 12px;
+    }
+
+    .main-category .inner .location-btn img {
+        width: 14px;
+    }
+
+    .main-category .inner .location-btn .location-name {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .main-category .inner .location-btn .location-name::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--color-border);
+    }
+
+    /* 카테고리 목록 */
+
+    .main-category .inner .category-list {
+        display: grid;
+        grid-template-columns: repeat(4 , 1fr);
+        gap: 20px;
+    }
+
+    .main-category .inner .category-list li a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .main-category .inner .category-list li a img {
+        width: 79px;
+        height: 77px;
+        object-fit: contain;
+    }
+
+    /* TOP 8 */
+
+    .main-top {
+        padding: 52px 16px 31px 16px;
+    }
+
+    .main-top .inner {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .main-top .inner .main-top-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .main-top .inner .main-top-title h2 {
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .main-top .inner .top-filter {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 19px;
+        padding: 4px 16px;
+        border-radius: 5px;
+        background: var(--color-input);
+        font-size: 12px;
+    }
+
+    .main-top .inner .top-filter span {
+        font-size: 14px;
+        color: var(--color-text-sub);
+    }
+
+    /* 가게 사진 */
+
+    .main-top .inner .store-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px 12px;
+    }
+
+    .main-top .inner .store-list li a {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .main-top .inner .store-list .store-img {
+        position: relative;
+    }
+
+    .main-top .inner .store-list .store-img img {
+        width: 100%;
+        aspect-ratio: 173 / 124;
+        object-fit: cover;
+        border-radius: 5px;
+    }
+
+    .main-top .inner .store-list .store-name {
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .main-top .inner .store-list .store-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .main-top .inner .store-list .store-info img {
+        width: 13px;
+    }
+
+    .main-top .inner .store-list .store-info b {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--color-text);
+    }
+
+    /* 순위 배지 */
+
+    .main-top .inner .store-list .rank {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        background: var(--color-rank-default);
+        color: var(--color-white);
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .main-top .inner .store-list .rank-1 {
+        background: var(--color-rank-1);
+    }
+
+    .main-top .inner .store-list .rank-2 {
+        background: var(--color-rank-2);
+    }
+
+    .main-top .inner .store-list .rank-3 {
+        background: var(--color-rank-3);
+    }
+}
