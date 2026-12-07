@@ -77,6 +77,39 @@
     }
 }
 
+@media (min-width : 768px) and (max-width : 1023px){
+
+    header .inner {
+        gap: 24px;
+        padding: 20px 24px 24px 24px;
+    }
+
+    .header-top .header-logo {
+        width: 160px;
+        height: 45px;
+    }
+
+    .header-top .header-menu {
+        gap: 24px;
+    }
+
+    .header-top .header-menu a img {
+        width: 38px;
+    }
+
+    header .header-search {
+        height: 44px;
+    }
+
+    .header-search img {
+        width: 18px;
+    }
+
+    .header-search input {
+        font-size: 15px;
+    }
+}
+
 
 /* 390 px */
 

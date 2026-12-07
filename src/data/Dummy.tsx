@@ -91,3 +91,51 @@ export const myReviews: MyReview[] = [
 /* 최근 본 가게 (최근 순서대로 id) */
 
 export const recentIds: string[] = ["mido", "halmae", "ongi", "dongne", "haru", "dalbam"]
+
+/* 가게 상세 (할매국밥) */
+
+export const storeDetail = {
+    ranking: "동성로 한식 랭킹 1위",
+    likeCount: "1.2천",
+    photoCount: 12,
+    photos: [
+        "/detail/halmae/main.png",
+        "/detail/halmae/photo1.png",
+        "/detail/halmae/photo2.png",
+        "/detail/halmae/photo3.png",
+        "/detail/halmae/photo4.png",
+    ],
+    hours: "09:00 - 21:00",
+    breakTime: "15:00 - 17:00",
+    holiday: "매주 월요일",
+    phone: "053-000-0000",
+    parking: "가게 앞 3대",
+    waiting: "점심 평균 10분",
+    address: "대구 중구 동성로 2길 15",
+    menus: [
+        { name: "돼지국밥", desc: "대표 메뉴", price: "9,000원", image: "/detail/halmae/menu1.png" },
+        { name: "순대국밥", desc: "대표 메뉴", price: "9,000원", image: "/detail/halmae/menu2.png" },
+        { name: "섞어국밥", desc: "고기 + 순대", price: "9,500원", image: "/detail/halmae/menu3.png" },
+        { name: "수육", desc: "2인 기준", price: "18,000원", image: "/detail/halmae/menu4.png" },
+    ],
+    sideMenus: [
+        { name: "순대 (소)", price: "12,000원" },
+        { name: "공기밥", price: "1,000원" },
+        { name: "국수사리", price: "2,000원" },
+        { name: "음료", price: "2,000원" },
+    ],
+    ratingCount: [
+        { score: 5, count: 300 },
+        { score: 4, count: 90 },
+        { score: 3, count: 12 },
+        { score: 2, count: 6 },
+        { score: 1, count: 4 },
+    ],
+    reviews: [
+        { id: "d1", nickname: "국밥 요정", rating: 4.5, date: "2026.11.18", content: "국물이 진하고 고기가 넉넉해요. 점심엔 줄이 조금 있지만 회전이 빨라서 10분 안에 앉았어요." },
+        { id: "d2", nickname: "동성로 직장인", rating: 4, date: "2026.11.12", content: "깍두기가 맛있고 혼밥하기 편해요. 다만 주차는 자리가 적어서 근처 공영주차장을 이용했어요." },
+        { id: "d3", nickname: "해장전문가", rating: 5, date: "2026.11.08", content: "술 마신 다음 날 무조건 여기예요. 국물 한 숟갈에 속이 풀려요." },
+        { id: "d4", nickname: "대구토박이", rating: 3, date: "2026.11.02", content: "맛은 괜찮은데 예전보다 고기 양이 조금 줄어든 느낌이에요." },
+        { id: "d5", nickname: "맛탐험가", rating: 5, date: "2026.10.27", content: "수육이 부드럽고 새우젓이랑 잘 어울려요. 부모님 모시고 오기 좋아요." },
+    ],
+}
