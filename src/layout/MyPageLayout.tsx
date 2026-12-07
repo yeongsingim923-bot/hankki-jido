@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from "react-router-dom"
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom"
 import { stores, user } from "../data/Dummy"
 import "../css/layout/MyPageLayout.css"
 
@@ -7,8 +7,13 @@ function MyPageLayout() {
     // 찜한 가게 개수
     const likeCount = stores.filter((store) => store.liked).length
 
+    // 회원 정보 수정 화면인지
+    const { pathname } = useLocation()
+    const isEdit = pathname === "/mypage/edit"
+
     return(
-        <section className="mypage">
+    
+        <section className={isEdit ? "mypage is-edit" : "mypage"}>
             <div className="inner">
 
                 {/* 왼쪽: 프로필 + 메뉴 */}
@@ -48,8 +53,8 @@ function MyPageLayout() {
                 <div className="mypage-content">
                     <Outlet />
                 </div>
-            </div>         
-        </section>
+            </div>
+        </section>        
     )
 }
 

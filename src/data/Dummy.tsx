@@ -67,4 +67,27 @@ export const user = {
     profile: "/icon/profileIcon.png",
     reviewCount: 12,
     recentCount: 20,
+    provider: "카카오",
+    email: "hankki***@kakao.com",
 }
+
+/* 내 리뷰 */
+
+export type MyReview = {
+    id: string
+    storeId: string
+    rating: number
+    date: string
+    content: string
+    images: string[]
+}
+
+export const myReviews: MyReview[] = [
+    { id: "r1", storeId: "mido", rating: 4, date: "2026.11.24", content: "크림 파스타가 꾸덕하고 면 익힘이 딱 좋았어요. 창가 자리 분위기가 예뻐서 데이트로 오기 좋아요.", images: ["/review/mido.png"] },
+    { id: "r2", storeId: "halmae", rating: 5, date: "2026.11.18", content: "할매국밥은 동성로 갈 때마다 들르는 단골집이에요. 국물이 뽀얗고 진한데 느끼하지 않아서 끝까지 다 마시게 돼요. 고기도 얇게 썬 게 아니라 두툼하게 들어가 있어서 씹는 맛이 좋아요. 깍두기는 살짝 달달한 편인데 국밥이랑 같이 먹으면 딱 맞아요. 다음엔 부모님 모시고 수육도 꼭 먹어보려고요.", images: ["/review/halmae.png"] },
+    { id: "r3", storeId: "ongi", rating: 4.5, date: "2026.11.09", content: "돈코츠 국물이 진하고 차슈가 두툼해요. 점심엔 줄이 조금 있지만 회전이 빨라서 10분 안에 앉았어요.", images: ["/review/ongi.png"] },
+]
+
+/* 최근 본 가게 (최근 순서대로 id) */
+
+export const recentIds: string[] = ["mido", "halmae", "ongi", "dongne", "haru", "dalbam"]

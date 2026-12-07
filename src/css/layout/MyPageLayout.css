@@ -188,4 +188,9 @@
         border-bottom-color: var(--color-primary);
         font-weight: 700;
     }
+
+    /* 회원 정보 수정: 프로필과 탭 숨기기 */
+    .mypage.is-edit .inner .mypage-side {
+        display: none;
+    }
 }
