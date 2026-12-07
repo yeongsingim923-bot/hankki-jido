@@ -1,11 +1,12 @@
 import { Router } from "express";
-import type { RowDataPacket } from "mysql2";
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db";
+import { requireLogin } from "../middlewares/requireLogin";
 
 export const searchRouter = Router();
 
 // 검색 기록 저장 (가게 목록 API에서 불러 써요)
-//   비로그인은 회원 번호 없이 저장해요. 로그인을 만들면 회원 번호를 같이 넣어요.
+//   로그인한 회원이면 회원 번호를 같이 저장하고, 비로그인은 회원 번호 없이 저장해요.
 export async function saveSearchLog(keyword: string, memberId: number | null = null) {
   const word = keyword.replace(/\s+/g, " ").trim().slice(0, 100); // 공백 정리, 최대 100자
   if (!word) return;
@@ -44,4 +45,42 @@ searchRouter.get("/popular", async (_req, res) => {
       prevRank: prevRanks.get(row.keyword) ?? null,
     })),
   });
+});
+
+const RECENT = 10; // 내 최근 검색어를 몇 개까지 보여 줄지 (임시)
+
+// 내 최근 검색어: GET /api/search/recent  (로그인 필요)
+//   같은 검색어는 한 번만, 마지막으로 검색한 순서대로 최대 10개
+searchRouter.get("/recent", requireLogin, async (req, res) => {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT keyword, MAX(searched_at) AS searched_at
+       FROM search_logs
+      WHERE member_id = ?
+      GROUP BY keyword
+      ORDER BY searched_at DESC
+      LIMIT ?`,
+    [req.session.memberId!, RECENT]
+  );
+  res.json({ items: rows });
+});
+
+// 최근 검색어 하나 지우기 (X 버튼): DELETE /api/search/recent/국밥  (로그인 필요)
+//   기록을 아예 지우지 않고 "내 기록"에서만 빼요 (회원 번호만 비움)
+//   → 인기 검색어 집계는 그대로 유지돼요
+searchRouter.delete("/recent/:keyword", requireLogin, async (req, res) => {
+  const [result] = await db.query<ResultSetHeader>(
+    "UPDATE search_logs SET member_id = NULL WHERE member_id = ? AND keyword = ?",
+    [req.session.memberId!, req.params.keyword]
+  );
+  if (result.affectedRows === 0) {
+    res.status(404).json({ message: "검색어를 찾을 수 없어요" });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// 최근 검색어 전체 삭제: DELETE /api/search/recent  (로그인 필요)
+searchRouter.delete("/recent", requireLogin, async (req, res) => {
+  await db.query("UPDATE search_logs SET member_id = NULL WHERE member_id = ?", [req.session.memberId!]);
+  res.json({ ok: true });
 });

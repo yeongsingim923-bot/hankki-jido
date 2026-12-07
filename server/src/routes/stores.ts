@@ -40,7 +40,7 @@ storesRouter.get("/", async (req, res) => {
   }
 
   // 검색 기록 저장: 검색어가 있고 첫 페이지일 때만 (무한 스크롤로 다음 페이지를 불러올 때는 저장하지 않아요)
-  if (q && page === 1) await saveSearchLog(q);
+  if (q && page === 1) await saveSearchLog(q, memberId); // 로그인했으면 회원 번호도 같이 저장
 
   // 검색어 안의 % _ 는 글자 그대로 찾도록 바꿔요
   const like = q.replace(/[\\%_]/g, "\\$&");
