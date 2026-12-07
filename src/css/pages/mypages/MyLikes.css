@@ -1,0 +1,268 @@
+@media (min-width : 768px){
+
+    .my-likes {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    /* 제목 + 필터 */
+
+    .my-likes .my-likes-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .my-likes .my-likes-top h2 {
+        font-size: 28px;
+        font-weight: 800;
+    }
+
+    .my-likes .my-likes-filter {
+        display: flex;
+        gap: 18px;
+    }
+
+    .my-likes .my-likes-filter button {
+        height: 32px;
+        padding: 0 20px;
+        border: 1px solid var(--color-border);
+        border-radius: 16px;
+        font-size: 15px;
+    }
+
+    .my-likes .my-likes-filter button.active {
+        border-color: var(--color-text);
+        background: var(--color-text);
+        color: var(--color-white);
+    }
+
+    /* 가게 카드 */
+
+    .my-likes .my-likes-list {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 50px 20px;
+    }
+
+    .my-likes .my-likes-list li {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .my-likes .my-likes-list li a {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .my-likes .my-likes-img {
+        width: 100%;
+        aspect-ratio: 333 / 198;
+        object-fit: cover;
+    }
+
+    .my-likes .my-likes-name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .my-likes .my-likes-name strong {
+        font-size: 17px;
+        font-weight: 500;
+    }
+
+    .my-likes .my-likes-rating {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--color-text-sub);
+    }
+
+    .my-likes .my-likes-rating img {
+        width: 16px;
+    }
+
+    .my-likes .my-likes-rating b {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--color-text);
+    }
+
+    /* 버튼 */
+
+    .my-likes .my-likes-btns {
+        display: flex;
+        gap: 16px;
+    }
+
+    .my-likes .my-likes-direction {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        height: 54px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        font-size: 20px;
+    }
+
+    .my-likes .my-likes-direction img {
+        width: 22px;
+    }
+
+    .my-likes .my-likes-like {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 71px;
+        height: 54px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+    }
+
+    .my-likes .my-likes-like img {
+        width: 30px;
+    }
+}
+
+@media (min-width : 768px) and (max-width : 1023px){
+
+    .my-likes .my-likes-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width : 767px){
+
+    .my-likes {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    /* 제목 + 필터 */
+
+    .my-likes .my-likes-top h2 {
+        display: none;
+    }
+
+    .my-likes .my-likes-filter {
+        display: flex;
+        gap: 10px;
+    }
+
+    .my-likes .my-likes-filter button {
+        height: 30px;
+        padding: 0 16px;
+        border: 1px solid var(--color-border);
+        border-radius: 15px;
+        font-size: 14px;
+    }
+
+    .my-likes .my-likes-filter button.active {
+        border-color: var(--color-text);
+        background: var(--color-text);
+        color: var(--color-white);
+    }
+
+    /* 가게 카드 */
+
+    .my-likes .my-likes-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px 12px;
+    }
+
+    .my-likes .my-likes-list li {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .my-likes .my-likes-list li a {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .my-likes .my-likes-img {
+        width: 100%;
+        aspect-ratio: 172 / 103;
+        object-fit: cover;
+        border-radius: 4px;
+    }
+
+    .my-likes .my-likes-name {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .my-likes .my-likes-name strong {
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .my-likes .my-likes-rating {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .my-likes .my-likes-rating img {
+        width: 14px;
+    }
+
+    .my-likes .my-likes-rating b {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-text);
+    }
+
+    /* 버튼 */
+
+    .my-likes .my-likes-btns {
+        display: flex;
+        gap: 8px;
+    }
+
+    .my-likes .my-likes-direction {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        height: 38px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    .my-likes .my-likes-direction img {
+        width: 16px;
+    }
+
+    .my-likes .my-likes-like {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 46px;
+        height: 38px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+    }
+
+    .my-likes .my-likes-like img {
+        width: 20px;
+    }
+}

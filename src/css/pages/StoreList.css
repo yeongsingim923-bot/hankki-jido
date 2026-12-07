@@ -567,32 +567,3 @@
         width: 16px;
     }
 }
-
-/* 영업 상태 배지 (PC, 모바일 공통) */
-
-.status {
-    flex-shrink: 0;
-    padding: 2px 8px;
-    border-radius: 2px;
-    font-size: 12px;
-}
-
-.status-open {
-    background: var(--status-open-bg);
-    color: var(--status-open-text);
-}
-
-.status-break {
-    background: var(--status-break-bg);
-    color: var(--status-break-text);
-}
-
-.status-soon {
-    background: var(--status-soon-bg);
-    color: var(--status-soon-text);
-}
-
-.status-closed {
-    background: var(--status-closed-bg);
-    color: var(--status-closed-text);
-}
