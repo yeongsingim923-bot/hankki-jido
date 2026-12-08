@@ -137,6 +137,16 @@
     .my-likes .my-likes-list {
         grid-template-columns: repeat(2, 1fr);
     }
+
+    .my-likes .my-likes-direction {
+        gap: 6px;
+        font-size: 15px;
+        white-space: nowrap;
+    }
+
+    .my-likes .my-likes-direction img {
+        width: 18px;
+    }
 }
 
 @media (max-width : 767px){

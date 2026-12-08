@@ -300,6 +300,16 @@
         -webkit-box-orient: vertical; /* 줄을 위에서 아래로 세기 */
         overflow: hidden; /* 넘친 부분 숨기기 */
     }
+
+    .list-page .inner .location-btn {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .list-page .inner .list-category a {
+        font-size: 15px;
+        white-space: nowrap;
+    }
 }
 
 @media (max-width : 767px){

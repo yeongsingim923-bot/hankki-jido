@@ -126,6 +126,7 @@
 
     .my-review .my-review-images {
         display: flex;
+        flex-shrink: 0;
         gap: 8px;
     }
 
@@ -147,6 +148,13 @@
         border: 1px solid var(--color-border);
         border-radius: 4px;
         font-size: 15px;
+    }
+}
+
+@media (min-width : 768px) and (max-width : 1023px){
+
+    .my-review .my-review-bottom {
+        padding: 0;
     }
 }
 

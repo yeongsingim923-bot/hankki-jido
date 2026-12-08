@@ -98,6 +98,13 @@
     }
 }
 
+@media (min-width : 768px) and (max-width : 1023px){
+
+    .mypage .inner .mypage-side {
+        width: 240px;
+    }
+}
+
 @media (max-width : 767px){
 
     .mypage {

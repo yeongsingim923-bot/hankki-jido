@@ -482,7 +482,7 @@
     }
 }
 
-@media (min-width : 768px) and (max-width : 1023px){
+@media (min-width : 768px) and (max-width : 1203px){
 
     .detail .inner {
         grid-template-columns: 1fr 300px;
@@ -496,6 +496,14 @@
     .detail .detail-side-list,
     .detail .detail-info {
         grid-template-columns: 1fr;
+    }
+
+    .detail .detail-photo-more span {
+        font-size: 15px;
+    }
+
+    .detail .detail-card-break {
+        font-size: 15px;
     }
 }
 

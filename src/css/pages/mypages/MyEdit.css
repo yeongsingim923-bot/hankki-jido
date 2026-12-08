@@ -72,6 +72,7 @@
 
     .my-edit .my-edit-input input {
         flex: 1;
+        min-width: 0;
         font-size: 18px;
         outline: none;
     }
