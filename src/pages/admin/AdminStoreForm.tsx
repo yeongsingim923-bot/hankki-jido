@@ -10,6 +10,7 @@ type StoreForm = {
   category: string
   subCategory: string
   address: string
+  area: string 
   lat: string
   lng: string
   phone: string
@@ -42,7 +43,7 @@ type Menu = {
 type MenuForm = { name: string; price: string; description: string; isMain: boolean }
 
 const EMPTY_STORE: StoreForm = {
-  name: "", category: "한식", subCategory: "", address: "", lat: "", lng: "",
+  name: "", category: "한식", subCategory: "", address: "", area: "", lat: "", lng: "",
   phone: "", parkingInfo: "", waitingInfo: "",
   isSoloFriendly: false, hasGroupSeats: false, hasParking: false,
 }
@@ -74,6 +75,7 @@ export default function AdminStoreForm() {
       category: data.category,
       subCategory: data.sub_category ?? "",
       address: data.address,
+      area: data.area ?? "", 
       lat: String(data.lat),
       lng: String(data.lng),
       phone: data.phone ?? "",
@@ -231,6 +233,15 @@ export default function AdminStoreForm() {
             value={form.address}
             style={{ flex: 1 }}
             onChange={(e) => change("address", e.target.value)}
+          />
+        </div>
+         <div style={row}>
+          {/* 지역(동네): 랭킹을 "지역 · 카테고리"별로 매길 때 써요 */}
+          <label>지역</label>
+          <input
+            value={form.area}
+            placeholder="예: 동성로"
+            onChange={(e) => change("area", e.target.value)}
           />
         </div>
         <div style={row}>

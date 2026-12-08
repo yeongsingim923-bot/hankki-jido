@@ -19,6 +19,7 @@ storesRouter.get("/", async (req, res) => {
   const lng = req.query.lng === undefined ? NaN : Number(req.query.lng);
   const hasLocation = !Number.isNaN(lat) && !Number.isNaN(lng);
   const category = typeof req.query.category === "string" ? req.query.category : null;
+  const area = typeof req.query.area === "string" ? req.query.area : null; // 지역(동네), 예: 동성로
   const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
   const page = Math.max(1, Number(req.query.page) || 1); // 무한 스크롤용 페이지 번호
   const size = 20;                                        // 한 번에 20개씩
@@ -52,6 +53,10 @@ storesRouter.get("/", async (req, res) => {
     where.push("s.category = ?");
     whereParams.push(category);
   }
+  if (area) {
+    where.push("s.area = ?");
+    whereParams.push(area);
+  }
   if (q) {
     where.push(`(s.name LIKE ? OR s.sub_category LIKE ?
              OR EXISTS (SELECT 1 FROM menus m WHERE m.store_id = s.id AND m.name LIKE ?))`);
@@ -74,14 +79,22 @@ storesRouter.get("/", async (req, res) => {
                     ELSE 4 END, ${tieBreak}`;
     orderParams.push(q, `${like}%`, `%${like}%`, `%${like}%`);
   }
-
+  // 조건에 맞는 전체 개수 (검색결과의 "전체 12개") · 페이지와 상관없이 같은 값
+  const [[count]] = await db.query<RowDataPacket[]>(
+    `SELECT COUNT(*) AS total FROM stores s ${where.length ? "WHERE " + where.join(" AND ") : ""}`,
+    whereParams
+  );
+  
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT s.id, s.name, s.category, s.sub_category, s.address,
+    `SELECT s.id, s.name, s.category, s.sub_category, s.address, s.area,
             s.avg_rating, s.review_count, s.favorite_count, s.rank_in_category, s.hours,
             ${hasLocation ? "ROUND(ST_Distance_Sphere(s.location, POINT(?, ?)))" : "NULL"} AS distance,
             ${memberId ? "EXISTS (SELECT 1 FROM favorites f WHERE f.member_id = ? AND f.store_id = s.id)" : "0"} AS is_favorite,
             (SELECT sp.photo_id FROM store_photos sp
-              WHERE sp.store_id = s.id ORDER BY sp.sort_order LIMIT 1) AS main_photo_id
+              WHERE sp.store_id = s.id ORDER BY sp.sort_order LIMIT 1) AS main_photo_id,
+            (SELECT r.content FROM reviews r
+              WHERE r.store_id = s.id
+              ORDER BY r.rating DESC, r.created_at DESC, r.id DESC LIMIT 1) AS main_review
        FROM stores s
       ${where.length ? "WHERE " + where.join(" AND ") : ""}
       ORDER BY ${orderBy}
@@ -99,7 +112,7 @@ storesRouter.get("/", async (req, res) => {
   // 영업시간으로 영업 상태를 계산해서 붙이고, 목록에는 영업시간 자체는 빼요
   const items = rows.map(({ hours, ...store }) => ({ ...store, businessStatus: getBusinessStatus(hours) }));
 
-  res.json({ page, items });
+  res.json({ page, total: count.total, items });
 });
 
 // ② 가게 상세: GET /api/stores/1
@@ -107,7 +120,7 @@ storesRouter.get("/:id", async (req, res) => {
   const id = Number(req.params.id);
 
   const [stores] = await db.query<RowDataPacket[]>(
-    `SELECT id, name, category, sub_category, address,
+    `SELECT id, name, category, sub_category, address, area,
             ST_X(location) AS lng, ST_Y(location) AS lat,
             phone, hours, parking_info, waiting_info,
             is_solo_friendly, has_group_seats, has_parking,

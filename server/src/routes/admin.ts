@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { ResultSetHeader } from "mysql2";
 import { db } from "../db";     // import { requireAdmin } from "../middlewares/requireAdmin"; // TODO: 배포 전에 다시 켜기
 import { readHours } from "../utils/businessHours";
+import { runWeeklyStats } from "../jobs/weekly";
 
 export const adminRouter = Router();
 // adminRouter.use(requireAdmin); // TODO: 배포 전에 다시 켜기 (지금은 개발용으로 꺼둠)
@@ -20,6 +21,8 @@ function readStore(body: any) {
   if (!CATEGORIES.includes(category)) return { error: "카테고리를 확인해 주세요" };
   if (!address) return { error: "주소를 입력해 주세요" };
   if (Number.isNaN(lat) || Number.isNaN(lng)) return { error: "좌표(lat, lng)를 확인해 주세요" };
+  const area = String(body.area ?? "").trim(); // 지역(동네), 예: 동성로 · 랭킹을 지역별로 나눌 때 써요
+  if (area.length > 30) return { error: "지역은 30자까지 입력해 주세요" };
   const checked = readHours(body.hours); // 영업시간 검사 (비워 두면 null)  
   if (checked.error !== undefined) return { error: checked.error };     
 
@@ -29,6 +32,7 @@ function readStore(body: any) {
       category,
       body.subCategory || null,
       address,
+      area || null,
       lng, lat, // POINT(경도, 위도)
       body.phone || null,
       checked.hours ? JSON.stringify(checked.hours) : null,
@@ -60,9 +64,9 @@ adminRouter.post("/stores", async (req, res) => {
     return;
   }
   const [result] = await db.query<ResultSetHeader>(
-    `INSERT INTO stores (name, category, sub_category, address, location, phone, hours,
+    `INSERT INTO stores (name, category, sub_category, address, area, location, phone, hours,
                          parking_info, waiting_info, is_solo_friendly, has_group_seats, has_parking)
-     VALUES (?, ?, ?, ?, POINT(?, ?), ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, POINT(?, ?), ?, ?, ?, ?, ?, ?, ?)`,
     store.values
   );
   res.status(201).json({ id: result.insertId });
@@ -76,7 +80,7 @@ adminRouter.put("/stores/:id", async (req, res) => {
     return;
   }
   const [result] = await db.query<ResultSetHeader>(
-    `UPDATE stores SET name = ?, category = ?, sub_category = ?, address = ?, location = POINT(?, ?),
+    `UPDATE stores SET name = ?, category = ?, sub_category = ?, address = ?, area = ?, location = POINT(?, ?),
             phone = ?, hours = ?, parking_info = ?, waiting_info = ?,
             is_solo_friendly = ?, has_group_seats = ?, has_parking = ?
       WHERE id = ?`,
@@ -150,5 +154,11 @@ adminRouter.delete("/menus/:id", async (req, res) => {
     res.status(404).json({ message: "메뉴를 찾을 수 없어요" });
     return;
   }
+  res.json({ ok: true });
+});
+
+// ⑦ 주 1회 계산 지금 바로 실행 (테스트용): POST /api/admin/jobs/weekly
+adminRouter.post("/jobs/weekly", async (_req, res) => {
+  await runWeeklyStats();
   res.json({ ok: true });
 });

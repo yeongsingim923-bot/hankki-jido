@@ -65,6 +65,7 @@ CREATE TABLE stores (
   category           VARCHAR(20)  NOT NULL,         -- 한식, 중식, 카페·디저트 ...
   sub_category       VARCHAR(30)  NULL,             -- 국밥, 라멘 ...
   address            VARCHAR(255) NOT NULL,
+  area               VARCHAR(30)  NULL,             -- 지역(동네), 예: 동성로 · 랭킹 단위
   location           POINT        NOT NULL,
   phone              VARCHAR(20)  NULL,
   hours              JSON         NULL,             -- 요일별 영업시간 · 브레이크 · 휴무
@@ -84,6 +85,7 @@ CREATE TABLE stores (
   SPATIAL INDEX sp_location (location),
   KEY idx_category (category),
   KEY idx_name (name),
+   KEY idx_area_category (area, category),
   CONSTRAINT chk_hours_json CHECK (hours IS NULL OR JSON_VALID(hours)),
   CONSTRAINT chk_dist_json  CHECK (rating_dist IS NULL OR JSON_VALID(rating_dist))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
