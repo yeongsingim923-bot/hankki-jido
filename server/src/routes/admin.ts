@@ -1,8 +1,9 @@
 import { Router } from "express";
-import type { ResultSetHeader } from "mysql2";
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db";     // import { requireAdmin } from "../middlewares/requireAdmin"; // TODO: 배포 전에 다시 켜기
 import { readHours } from "../utils/businessHours";
 import { runWeeklyStats } from "../jobs/weekly";
+import { upload, savePhoto } from "../utils/photos";
 
 export const adminRouter = Router();
 // adminRouter.use(requireAdmin); // TODO: 배포 전에 다시 켜기 (지금은 개발용으로 꺼둠)
@@ -95,6 +96,14 @@ adminRouter.put("/stores/:id", async (req, res) => {
 
 // ③ 가게 삭제: DELETE /api/admin/stores/1 (메뉴·리뷰·찜도 함께 삭제)
 adminRouter.delete("/stores/:id", async (req, res) => {
+  // 가게 사진 · 메뉴 사진은 연결만 지워지고 사진 자체는 남아서, 가게를 지우기 전에 먼저 지워요
+  await db.query(
+    `DELETE FROM photos
+      WHERE id IN (SELECT photo_id FROM store_photos WHERE store_id = ?)
+         OR id IN (SELECT photo_id FROM menus WHERE store_id = ? AND photo_id IS NOT NULL)
+         OR id IN (SELECT rp.photo_id FROM review_photos rp JOIN reviews r ON r.id = rp.review_id WHERE r.store_id = ?)`,
+    [Number(req.params.id), Number(req.params.id), Number(req.params.id)]
+  );
   const [result] = await db.query<ResultSetHeader>("DELETE FROM stores WHERE id = ?", [
     Number(req.params.id),
   ]);
@@ -147,6 +156,10 @@ adminRouter.put("/menus/:id", async (req, res) => {
 
 // ⑥ 메뉴 삭제: DELETE /api/admin/menus/1
 adminRouter.delete("/menus/:id", async (req, res) => {
+  // 메뉴 사진이 있으면 먼저 지워요 (메뉴만 지우면 사진이 DB에 남아서)
+  await db.query("DELETE FROM photos WHERE id = (SELECT photo_id FROM menus WHERE id = ?)", [
+    Number(req.params.id),
+  ]);
   const [result] = await db.query<ResultSetHeader>("DELETE FROM menus WHERE id = ?", [
     Number(req.params.id),
   ]);
@@ -160,5 +173,98 @@ adminRouter.delete("/menus/:id", async (req, res) => {
 // ⑦ 주 1회 계산 지금 바로 실행 (테스트용): POST /api/admin/jobs/weekly
 adminRouter.post("/jobs/weekly", async (_req, res) => {
   await runWeeklyStats();
+  res.json({ ok: true });
+});
+
+// ⑧ 가게 사진 올리기: POST /api/admin/stores/1/photos   (form-data, 이름 "photos", 한 번에 최대 10장)
+//   올린 순서대로 뒤에 붙어요. 맨 앞 사진이 대표 사진
+adminRouter.post("/stores/:id/photos", upload.array("photos", 10), async (req, res) => {
+  const storeId = Number(req.params.id);
+  const files = (req.files as Express.Multer.File[]) ?? [];
+  if (files.length === 0) {
+    res.status(400).json({ message: "사진 파일을 골라 주세요" });
+    return;
+  }
+  const [found] = await db.query<RowDataPacket[]>(
+    "SELECT COALESCE(MAX(sp.sort_order) + 1, 0) AS next FROM stores s LEFT JOIN store_photos sp ON sp.store_id = s.id WHERE s.id = ? GROUP BY s.id",
+    [storeId]
+  );
+  if (!found[0]) {
+    res.status(404).json({ message: "가게를 찾을 수 없어요" });
+    return;
+  }
+
+  let order = Number(found[0].next);
+  const photoIds: number[] = [];
+  for (const file of files) {
+    const photoId = await savePhoto(file.buffer);
+    await db.query("INSERT INTO store_photos (store_id, photo_id, sort_order) VALUES (?, ?, ?)", [
+      storeId,
+      photoId,
+      order++,
+    ]);
+    photoIds.push(photoId);
+  }
+  res.status(201).json({ photoIds });
+});
+
+// ⑨ 가게 사진 대표로 지정: PUT /api/admin/stores/1/photos/5/main  (맨 앞으로 옮겨요)
+adminRouter.put("/stores/:id/photos/:photoId/main", async (req, res) => {
+  const [result] = await db.query<ResultSetHeader>(
+    `UPDATE store_photos SET sort_order = CASE WHEN photo_id = ? THEN 0 ELSE sort_order + 1 END
+      WHERE store_id = ?`,
+    [Number(req.params.photoId), Number(req.params.id)]
+  );
+  if (result.affectedRows === 0) {
+    res.status(404).json({ message: "사진을 찾을 수 없어요" });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// ⑩ 가게 사진 삭제: DELETE /api/admin/stores/1/photos/5  (사진 조각까지 함께 지워져요)
+adminRouter.delete("/stores/:id/photos/:photoId", async (req, res) => {
+  const [result] = await db.query<ResultSetHeader>(
+    `DELETE FROM photos
+      WHERE id = ? AND id IN (SELECT photo_id FROM store_photos WHERE store_id = ?)`,
+    [Number(req.params.photoId), Number(req.params.id)]
+  );
+  if (result.affectedRows === 0) {
+    res.status(404).json({ message: "사진을 찾을 수 없어요" });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// ⑪ 메뉴 사진 올리기 · 바꾸기: PUT /api/admin/menus/3/photo   (form-data, 이름 "photo", 1장)
+//   이미 사진이 있으면 새 사진으로 바꾸고 예전 사진은 지워요
+adminRouter.put("/menus/:id/photo", upload.single("photo"), async (req, res) => {
+  const menuId = Number(req.params.id);
+  if (!req.file) {
+    res.status(400).json({ message: "사진 파일을 골라 주세요" });
+    return;
+  }
+  const [found] = await db.query<RowDataPacket[]>("SELECT photo_id FROM menus WHERE id = ?", [menuId]);
+  if (!found[0]) {
+    res.status(404).json({ message: "메뉴를 찾을 수 없어요" });
+    return;
+  }
+
+  const photoId = await savePhoto(req.file.buffer);
+  await db.query("UPDATE menus SET photo_id = ? WHERE id = ?", [photoId, menuId]);
+  if (found[0].photo_id) await db.query("DELETE FROM photos WHERE id = ?", [found[0].photo_id]);
+  res.json({ photoId });
+});
+
+// ⑫ 메뉴 사진 지우기: DELETE /api/admin/menus/3/photo
+adminRouter.delete("/menus/:id/photo", async (req, res) => {
+  const [found] = await db.query<RowDataPacket[]>("SELECT photo_id FROM menus WHERE id = ?", [
+    Number(req.params.id),
+  ]);
+  if (!found[0]?.photo_id) {
+    res.status(404).json({ message: "메뉴 사진이 없어요" });
+    return;
+  }
+  await db.query("DELETE FROM photos WHERE id = ?", [found[0].photo_id]); // menus.photo_id는 자동으로 비워져요
   res.json({ ok: true });
 });

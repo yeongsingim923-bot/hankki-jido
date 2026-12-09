@@ -84,3 +84,37 @@ searchRouter.delete("/recent", requireLogin, async (req, res) => {
   await db.query("UPDATE search_logs SET member_id = NULL WHERE member_id = ?", [req.session.memberId!]);
   res.json({ ok: true });
 });
+
+// 연관검색어: GET /api/search/related?q=국밥&area=동성로
+//   검색어가 들어간 메뉴 이름 · 세부 카테고리를 보여 줘요 (예: 국밥 → 돼지 국밥, 순대 국밥)
+//   area를 보내면 그 지역 가게에 있는 것만 (현재 위치 안에서만)
+//   여러 가게에 많이 있는 말이 먼저, 검색어와 똑같은 말은 빼고 최대 10개 (임시)
+searchRouter.get("/related", async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const area = typeof req.query.area === "string" ? req.query.area : null;
+  if (!q) {
+    res.json({ items: [] });
+    return;
+  }
+  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT word, COUNT(DISTINCT store_id) AS store_count
+       FROM (
+         SELECT m.name AS word, m.store_id
+           FROM menus m JOIN stores s ON s.id = m.store_id
+          WHERE m.name LIKE ? AND (? IS NULL OR s.area = ?)
+         UNION ALL
+         SELECT s.sub_category AS word, s.id AS store_id
+           FROM stores s
+          WHERE s.sub_category LIKE ? AND (? IS NULL OR s.area = ?)
+       ) words
+      WHERE word <> ?
+      GROUP BY word
+      ORDER BY store_count DESC, word
+      LIMIT 10`,
+    [like, area, area, like, area, area, q]
+  );
+
+  res.json({ items: rows.map((row) => row.word) });
+});

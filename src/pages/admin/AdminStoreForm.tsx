@@ -36,6 +36,7 @@ type Menu = {
   name: string
   price: number
   description: string | null
+  photo_id: number | null
   is_main: number
 }
 
@@ -58,6 +59,8 @@ export default function AdminStoreForm() {
   const [form, setForm] = useState<StoreForm>(EMPTY_STORE)
   const [hours, setHours] = useState<HoursForm>(EMPTY_HOURS)
   const [menus, setMenus] = useState<Menu[]>([])
+  const [photoIds, setPhotoIds] = useState<number[]>([]) // 가게 사진 번호 (맨 앞이 대표)
+  const [uploading, setUploading] = useState(false)
   const [menuForm, setMenuForm] = useState<MenuForm>(EMPTY_MENU)
   const [editingMenuId, setEditingMenuId] = useState<number | null>(null) // 수정 중인 메뉴 번호
   const [message, setMessage] = useState("")
@@ -98,6 +101,7 @@ export default function AdminStoreForm() {
         : EMPTY_HOURS
     )
     setMenus(data.menus)
+    setPhotoIds(data.photoIds)
   }
 
   useEffect(() => {
@@ -154,6 +158,66 @@ export default function AdminStoreForm() {
     } else {
       setMessage("저장했어요")
     }
+  }
+
+    // 가게 사진 올리기 (여러 장 한 번에, 최대 10장)
+  async function uploadPhotos(files: FileList) {
+    const body = new FormData()
+    Array.from(files).forEach((file) => body.append("photos", file))
+    setUploading(true)
+    const res = await fetch(`/api/admin/stores/${storeId}/photos`, { method: "POST", body })
+    setUploading(false)
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      alert(data.message ?? "사진을 올리지 못했어요")
+      return
+    }
+    loadStore() // 사진 목록 새로 불러오기
+  }
+
+  // 대표 사진으로 지정 (맨 앞으로)
+  async function makeMainPhoto(photoId: number) {
+    const res = await fetch(`/api/admin/stores/${storeId}/photos/${photoId}/main`, { method: "PUT" })
+    if (!res.ok) {
+      alert("대표 사진을 바꾸지 못했어요")
+      return
+    }
+    loadStore()
+  }
+
+  // 사진 삭제
+  async function removePhoto(photoId: number) {
+    if (!confirm("이 사진을 삭제할까요?")) return
+    const res = await fetch(`/api/admin/stores/${storeId}/photos/${photoId}`, { method: "DELETE" })
+    if (!res.ok) {
+      alert("사진을 삭제하지 못했어요")
+      return
+    }
+    loadStore()
+  }
+
+  // 메뉴 사진 올리기 · 바꾸기 (1장)
+  async function uploadMenuPhoto(menuId: number, file: File) {
+    const body = new FormData()
+    body.append("photo", file)
+    const res = await fetch(`/api/admin/menus/${menuId}/photo`, { method: "PUT", body })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      alert(data.message ?? "메뉴 사진을 올리지 못했어요")
+      return
+    }
+    loadStore()
+  }
+
+  // 메뉴 사진 지우기
+  async function removeMenuPhoto(menuId: number) {
+    if (!confirm("메뉴 사진을 삭제할까요?")) return
+    const res = await fetch(`/api/admin/menus/${menuId}/photo`, { method: "DELETE" })
+    if (!res.ok) {
+      alert("메뉴 사진을 삭제하지 못했어요")
+      return
+    }
+    loadStore()
   }
 
   // 메뉴 추가 또는 수정
@@ -337,6 +401,41 @@ export default function AdminStoreForm() {
         </div>
         <button type="submit">{isNew ? "가게 등록" : "가게 정보 저장"}</button>
       </form>
+      
+      {/* 가게 사진: 가게를 먼저 등록해야 올릴 수 있음 */}
+      {!isNew && (
+        <section style={{ marginTop: 40 }}>
+          <h2>가게 사진</h2>
+          <p>맨 앞 사진이 대표 사진이에요. 올리면 긴 변 1280px로 줄여서 저장돼요.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {photoIds.map((photoId, index) => (
+              <div key={photoId} style={{ width: 140 }}>
+                <img
+                  src={`/api/photos/${photoId}`}
+                  alt=""
+                  style={{ width: 140, height: 100, objectFit: "cover" }}
+                />
+                <div>
+                  {index === 0 ? "⭐ 대표" : <button onClick={() => makeMainPhoto(photoId)}>대표로</button>}{" "}
+                  <button onClick={() => removePhoto(photoId)}>삭제</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {photoIds.length === 0 && <p>등록된 사진이 없어요.</p>}
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={uploading}
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) uploadPhotos(e.target.files)
+              e.target.value = "" // 같은 파일을 다시 고를 수 있게 비워요
+            }}
+          />
+          {uploading && <span> 올리는 중...</span>}
+        </section>
+      )}
 
       {/* 메뉴: 가게를 먼저 등록해야 추가할 수 있음 */}
       {!isNew && (
@@ -346,7 +445,30 @@ export default function AdminStoreForm() {
             <tbody>
               {menus.map((menu) => (
                 <tr key={menu.id} style={{ borderBottom: "1px solid #eee" }}>
-                  <td>{menu.is_main ? "⭐ " : ""}{menu.name}</td>
+                  <td>
+                    {/* 메뉴 사진: 있으면 작게 보여 주고, 파일을 고르면 바로 올라가요 */}
+                    {menu.photo_id ? (
+                      <img
+                        src={`/api/photos/${menu.photo_id}`}
+                        alt=""
+                        style={{ width: 60, height: 45, objectFit: "cover", display: "block" }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: 12, color: "#999" }}>사진 없음</span>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ width: 90, fontSize: 11 }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) uploadMenuPhoto(menu.id, file)
+                        e.target.value = ""
+                      }}
+                    />
+                    {menu.photo_id && <button onClick={() => removeMenuPhoto(menu.id)}>사진 삭제</button>}
+                  </td>
+                                    <td>{menu.is_main ? "⭐ " : ""}{menu.name}</td>
                   <td>{menu.price.toLocaleString()}원</td>
                   <td>{menu.description}</td>
                   <td>

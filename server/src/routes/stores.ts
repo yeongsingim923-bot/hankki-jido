@@ -88,6 +88,8 @@ storesRouter.get("/", async (req, res) => {
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT s.id, s.name, s.category, s.sub_category, s.address, s.area,
             s.avg_rating, s.review_count, s.favorite_count, s.rank_in_category, s.hours,
+            s.is_solo_friendly, s.has_group_seats, s.has_parking,
+            EXISTS (SELECT 1 FROM menus m WHERE m.store_id = s.id AND m.price <= 10000) AS has_cheap_menu,
             ${hasLocation ? "ROUND(ST_Distance_Sphere(s.location, POINT(?, ?)))" : "NULL"} AS distance,
             ${memberId ? "EXISTS (SELECT 1 FROM favorites f WHERE f.member_id = ? AND f.store_id = s.id)" : "0"} AS is_favorite,
             (SELECT sp.photo_id FROM store_photos sp
@@ -109,8 +111,18 @@ storesRouter.get("/", async (req, res) => {
     ]
   );
 
-  // 영업시간으로 영업 상태를 계산해서 붙이고, 목록에는 영업시간 자체는 빼요
-  const items = rows.map(({ hours, ...store }) => ({ ...store, businessStatus: getBusinessStatus(hours) }));
+  // 영업시간으로 영업 상태를 계산하고, 카드 태그(혼밥 · 단체석 · 주차 가능 · 1만원 이하)를 만들어 붙여요
+  //   목록에는 영업시간과 태그 원래 칸은 빼고 결과만 보내요
+  const items = rows.map(({ hours, is_solo_friendly, has_group_seats, has_parking, has_cheap_menu, ...store }) => ({
+    ...store,
+    businessStatus: getBusinessStatus(hours),
+    tags: [
+      is_solo_friendly ? "혼밥" : null,
+      has_group_seats ? "단체석" : null,
+      has_parking ? "주차 가능" : null,
+      has_cheap_menu ? "1만원 이하" : null,
+    ].filter((tag) => tag !== null),
+  }));
 
   res.json({ page, total: count.total, items });
 });

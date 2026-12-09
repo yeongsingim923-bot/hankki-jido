@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import multer from "multer";
 import { db } from "./db";
 import { storesRouter } from "./routes/stores";
 import { adminRouter } from "./routes/admin";
@@ -12,6 +13,7 @@ import { recentLocationsRouter } from "./routes/recentLocations";
 import { reviewsRouter } from "./routes/reviews";
 import { startWeeklyJob } from "./jobs/weekly";
 import { mypageRouter } from "./routes/mypage";
+import { photosRouter } from "./routes/photos";
 import { sessionMiddleware } from "./session";
 
 const app = express();           // 1. 서버 본체
@@ -32,8 +34,18 @@ app.use("/api/favorites", favoritesRouter);
 app.use("/api/recent-views", recentViewsRouter);
 app.use("/api/recent-locations", recentLocationsRouter);
 app.use("/api/mypage", mypageRouter);
+app.use("/api/photos", photosRouter);
 app.use("/api", reviewsRouter);
 app.use("/api/dev", devRouter);  // 개발용 임시 로그인 (배포 전에 지우기)
+// 사진 올리기 오류(너무 큼 · 너무 많음)를 서버 오류(500) 대신 알아보기 쉬운 문구로 (주소 연결들보다 아래에 두기)
+app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err instanceof multer.MulterError) {
+    const message = err.code === "LIMIT_FILE_SIZE" ? "사진은 한 장에 10MB까지 올릴 수 있어요" : "사진 개수를 확인해 주세요";
+    res.status(400).json({ message });
+    return;
+  }
+  next(err);
+});
 
 const PORT = Number(process.env.PORT ?? 3000);
 app.listen(PORT, () => console.log(`서버 실행: http://localhost:${PORT}`));  // 4. 영업 시작

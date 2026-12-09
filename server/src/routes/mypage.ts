@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { RowDataPacket } from "mysql2";
 import { db } from "../db";
 import { requireLogin } from "../middlewares/requireLogin";
+import { upload, savePhoto } from "../utils/photos";
 
 // 마이페이지 · 회원정보 (모두 로그인 필요)
 export const mypageRouter = Router();
@@ -61,6 +62,13 @@ mypageRouter.delete("/", async (req, res) => {
           SET s.favorite_count = GREATEST(s.favorite_count - 1, 0)`,
       [memberId]
     );
+    // 프로필 사진도 먼저 지워요
+    await conn.query("DELETE FROM photos WHERE id = (SELECT profile_photo_id FROM members WHERE id = ?)", [memberId]);
+// 내 리뷰 사진은 연결만 지워지고 사진 자체는 남아서, 먼저 지워요
+    await conn.query(
+      "DELETE FROM photos WHERE id IN (SELECT rp.photo_id FROM review_photos rp JOIN reviews r ON r.id = rp.review_id WHERE r.member_id = ?)",
+      [memberId]
+    ); 
     await conn.query("DELETE FROM members WHERE id = ?", [memberId]);
     await conn.commit();
   } catch (err) {
@@ -74,4 +82,32 @@ mypageRouter.delete("/", async (req, res) => {
     res.clearCookie("hankki.sid");
     res.json({ ok: true });
   });
+});
+
+// ④ 프로필 사진 올리기 · 바꾸기: PUT /api/mypage/photo   (form-data, 이름 "photo", 1장)
+//   이미 사진이 있으면 새 사진으로 바꾸고 예전 사진은 지워요
+mypageRouter.put("/photo", upload.single("photo"), async (req, res) => {
+  const memberId = req.session.memberId!;
+  if (!req.file) {
+    res.status(400).json({ message: "사진 파일을 골라 주세요" });
+    return;
+  }
+  const [found] = await db.query<RowDataPacket[]>("SELECT profile_photo_id FROM members WHERE id = ?", [memberId]);
+  const photoId = await savePhoto(req.file.buffer);
+  await db.query("UPDATE members SET profile_photo_id = ? WHERE id = ?", [photoId, memberId]);
+  if (found[0]?.profile_photo_id) await db.query("DELETE FROM photos WHERE id = ?", [found[0].profile_photo_id]);
+  res.json({ photoId });
+});
+
+// ⑤ 프로필 사진 지우기 (기본 이미지로): DELETE /api/mypage/photo
+mypageRouter.delete("/photo", async (req, res) => {
+  const [found] = await db.query<RowDataPacket[]>("SELECT profile_photo_id FROM members WHERE id = ?", [
+    req.session.memberId!,
+  ]);
+  if (!found[0]?.profile_photo_id) {
+    res.status(404).json({ message: "프로필 사진이 없어요" });
+    return;
+  }
+  await db.query("DELETE FROM photos WHERE id = ?", [found[0].profile_photo_id]); // profile_photo_id는 자동으로 비워져요
+  res.json({ ok: true });
 });

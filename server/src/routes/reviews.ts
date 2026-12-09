@@ -2,12 +2,30 @@ import { Router } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db";
 import { requireLogin } from "../middlewares/requireLogin";
+import { upload, savePhoto } from "../utils/photos";
 
 // 리뷰 (별점 하나 1~5 + 내용, 날짜는 작성일 기준)
 // 주소가 /api/stores/... 와 /api/reviews/... 두 가지라서 index.ts에서 "/api"에 연결해요
 export const reviewsRouter = Router();
 
 const SIZE = 20;
+const MAX_PHOTOS = 5; // 리뷰 사진 최대 장수
+
+// GROUP_CONCAT으로 받은 "3,7,9"를 [3, 7, 9]로
+const toIds = (text: string | null) => (text ? text.split(",").map(Number) : []);
+
+// 리뷰 사진 저장 (sort_order는 from부터 이어서)
+async function saveReviewPhotos(reviewId: number, files: Express.Multer.File[], from: number) {
+  let order = from;
+  for (const file of files) {
+    const photoId = await savePhoto(file.buffer);
+    await db.query("INSERT INTO review_photos (review_id, photo_id, sort_order) VALUES (?, ?, ?)", [
+      reviewId,
+      photoId,
+      order++,
+    ]);
+  }
+}
 
 // 별점 · 내용 검사
 function readReview(body: any) {
@@ -48,7 +66,9 @@ reviewsRouter.get("/stores/:storeId/reviews", async (req, res) => {
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT r.id, r.rating, r.content, r.created_at, r.updated_at,
             m.id AS member_id, m.nickname, m.profile_photo_id,
-            (r.member_id = ?) AS is_mine
+            (r.member_id = ?) AS is_mine,
+            (SELECT GROUP_CONCAT(rp.photo_id ORDER BY rp.sort_order)
+               FROM review_photos rp WHERE rp.review_id = r.id) AS photo_ids
        FROM reviews r
        JOIN members m ON m.id = r.member_id
       WHERE r.store_id = ?
@@ -57,12 +77,18 @@ reviewsRouter.get("/stores/:storeId/reviews", async (req, res) => {
     [req.session.memberId ?? 0, storeId, SIZE, (page - 1) * SIZE]
   );
 
-  res.json({ page, total: found[0].review_count, items: rows });
+  res.json({
+    page,
+    total: found[0].review_count,
+    items: rows.map(({ photo_ids, ...review }) => ({ ...review, photoIds: toIds(photo_ids) })),
+  });
 });
 
-// ② 리뷰 쓰기: POST /api/stores/1/reviews   { rating, content }  (로그인 필요)
+// ② 리뷰 쓰기: POST /api/stores/1/reviews   (로그인 필요)
+//   사진 없이: JSON { rating, content }
+//   사진 같이: form-data (rating, content, photos 최대 5장)
 //   가게의 리뷰 수는 바로 +1, 평균 별점 · 별점 현황은 주 1회 계산
-reviewsRouter.post("/stores/:storeId/reviews", requireLogin, async (req, res) => {
+reviewsRouter.post("/stores/:storeId/reviews", requireLogin, upload.array("photos", MAX_PHOTOS), async (req, res) => {
   const storeId = Number(req.params.storeId);
   const review = readReview(req.body);
   if ("error" in review) {
@@ -82,7 +108,10 @@ reviewsRouter.post("/stores/:storeId/reviews", requireLogin, async (req, res) =>
   );
   await db.query("UPDATE stores SET review_count = review_count + 1 WHERE id = ?", [storeId]);
 
-  res.status(201).json({ id: result.insertId });
+  const files = (req.files as Express.Multer.File[]) ?? [];
+  await saveReviewPhotos(result.insertId, files, 0);
+
+  res.status(201).json({ id: result.insertId, photoCount: files.length }); // 등록 팝업의 "사진 n장"
 });
 
 // ③ 내 리뷰 목록: GET /api/reviews/mine?order=latest&page=1  (로그인 필요)
@@ -102,7 +131,9 @@ reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
   );
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT r.id, r.rating, r.content, r.created_at, r.updated_at,
-            s.id AS store_id, s.name AS store_name, s.category, s.sub_category
+            s.id AS store_id, s.name AS store_name, s.category, s.sub_category,
+            (SELECT GROUP_CONCAT(rp.photo_id ORDER BY rp.sort_order)
+               FROM review_photos rp WHERE rp.review_id = r.id) AS photo_ids
        FROM reviews r
        JOIN stores s ON s.id = r.store_id
       WHERE r.member_id = ?
@@ -111,26 +142,58 @@ reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
     [memberId, SIZE, (page - 1) * SIZE]
   );
 
-  res.json({ page, total: count.total, items: rows });
+  res.json({
+    page,
+    total: count.total,
+    items: rows.map(({ photo_ids, ...review }) => ({ ...review, photoIds: toIds(photo_ids) })),
+  });
 });
 
-// ④ 리뷰 수정: PUT /api/reviews/3   { rating, content }  (로그인 필요, 내 리뷰만)
-reviewsRouter.put("/reviews/:id", requireLogin, async (req, res) => {
+// ④ 리뷰 수정: PUT /api/reviews/3   (로그인 필요, 내 리뷰만)
+//   사진은 그대로: JSON { rating, content }
+//   사진도 바꾸기: form-data (rating, content, keepPhotoIds="3,7" 남길 사진 번호, photos 새 사진)
+//     → keepPhotoIds에 없는 기존 사진은 지워져요. 남길 사진 + 새 사진은 최대 5장
+reviewsRouter.put("/reviews/:id", requireLogin, upload.array("photos", MAX_PHOTOS), async (req, res) => {
+  const id = Number(req.params.id);
   const review = readReview(req.body);
   if ("error" in review) {
     res.status(400).json({ message: review.error });
     return;
   }
 
-  const [result] = await db.query<ResultSetHeader>(
-    "UPDATE reviews SET rating = ?, content = ? WHERE id = ? AND member_id = ?",
-    [review.rating, review.content, Number(req.params.id), req.session.memberId!]
+  const [found] = await db.query<RowDataPacket[]>(
+    `SELECT (SELECT GROUP_CONCAT(photo_id ORDER BY sort_order) FROM review_photos WHERE review_id = r.id) AS photo_ids
+       FROM reviews r WHERE r.id = ? AND r.member_id = ?`,
+    [id, req.session.memberId!]
   );
-  if (result.affectedRows === 0) {
+  if (!found[0]) {
     res.status(404).json({ message: "내 리뷰를 찾을 수 없어요" });
     return;
   }
-  res.json({ ok: true });
+
+  const files = (req.files as Express.Multer.File[]) ?? [];
+  const current = toIds(found[0].photo_ids);
+  // keepPhotoIds를 안 보내면 기존 사진을 모두 남겨요
+  const keep =
+    req.body.keepPhotoIds === undefined
+      ? current
+      : String(req.body.keepPhotoIds).split(",").map(Number).filter((photoId) => current.includes(photoId));
+  if (keep.length + files.length > MAX_PHOTOS) {
+    res.status(400).json({ message: `사진은 ${MAX_PHOTOS}장까지 올릴 수 있어요` });
+    return;
+  }
+
+  await db.query("UPDATE reviews SET rating = ?, content = ? WHERE id = ?", [review.rating, review.content, id]);
+
+  // 빠진 사진 지우기 → 남은 사진 순서 다시 매기기 → 새 사진 뒤에 붙이기
+  const removed = current.filter((photoId) => !keep.includes(photoId));
+  if (removed.length) await db.query("DELETE FROM photos WHERE id IN (?)", [removed]);
+  for (const [index, photoId] of keep.entries()) {
+    await db.query("UPDATE review_photos SET sort_order = ? WHERE review_id = ? AND photo_id = ?", [index, id, photoId]);
+  }
+  await saveReviewPhotos(id, files, keep.length);
+
+  res.json({ ok: true, photoCount: keep.length + files.length });
 });
 
 // ⑤ 리뷰 삭제: DELETE /api/reviews/3  (로그인 필요, 내 리뷰만)
@@ -146,6 +209,8 @@ reviewsRouter.delete("/reviews/:id", requireLogin, async (req, res) => {
     return;
   }
 
+  // 리뷰 사진은 연결만 지워지고 사진 자체는 남아서, 먼저 지워요
+  await db.query("DELETE FROM photos WHERE id IN (SELECT photo_id FROM review_photos WHERE review_id = ?)", [id]);
   await db.query("DELETE FROM reviews WHERE id = ?", [id]);
   await db.query(
     "UPDATE stores SET review_count = GREATEST(review_count - 1, 0) WHERE id = ?",
