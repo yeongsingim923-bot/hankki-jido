@@ -2,8 +2,9 @@ import { Link, useOutletContext } from "react-router-dom"
 import { useEffect, useState } from "react"
 import "../../css/pages/mypages/MyLikes.css"
 import "../../css/pages/mypages/MyRecent.css"
-import { statusText, type Store } from "../../data/Dummy"
-import { fetchRecent, removeRecent, type MyPageContext } from "../../api/mypage"
+import { statusText } from "../../data/Dummy"
+import { fetchRecent, removeRecent, type MyPageContext, type StoreWithPos } from "../../api/mypage"
+import DirectionsPopup from "../../component/DirectionsPopup"
 import { setFavorite } from "../../api/favorites"
 
 // 정렬 버튼 (화면 글자 · 서버에 보내는 값)
@@ -18,7 +19,10 @@ function MyRecent() {
 
     // 최근 본 가게 (서버에서)
     const [order, setOrder] = useState("latest")
-    const [recentStores, setRecentStores] = useState<Store[]>([])
+    const [recentStores, setRecentStores] = useState<StoreWithPos[]>([])
+
+    // 길찾기 팝업에 보여 줄 가게 (null이면 닫힘)
+    const [directions, setDirections] = useState<StoreWithPos | null>(null)
 
     useEffect(() => {
         fetchRecent(order)
@@ -37,7 +41,7 @@ function MyRecent() {
     }
 
     // 하트: 찜하기 · 찜 해제
-    async function toggleLike(store: Store) {
+    async function toggleLike(store: StoreWithPos) {
         const result = await setFavorite(store.id, !store.liked)
         if (result !== "ok") {
             alert("찜하지 못했어요")
@@ -97,7 +101,7 @@ function MyRecent() {
                         </Link>
 
                         <div className="my-likes-btns">
-                            <button type="button" className="my-likes-direction">
+                            <button type="button" className="my-likes-direction" onClick={() => setDirections(store)}>
                                 <img src="/icon/directionIcon.png" alt="" />
                                 길 찾기
                             </button>
@@ -110,6 +114,15 @@ function MyRecent() {
                     </li>
                 ))}
             </ul>
+            {/* 길찾기 팝업 */}
+            {directions && (
+                <DirectionsPopup
+                    name={directions.name}
+                    lat={directions.lat}
+                    lng={directions.lng}
+                    onClose={() => setDirections(null)}
+                />
+            )}
         </div>
     )
 }

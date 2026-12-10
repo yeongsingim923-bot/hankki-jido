@@ -15,6 +15,8 @@ export type StoreRow = {
   main_review?: string | null
   tags?: string[]
   is_favorite?: number
+  lat?: number // 찜 · 최근 본 가게 목록에만 있어요 (길찾기용)
+  lng?: number
 }
 
 // 사진 번호 → 사진 주소 (사진이 없으면 임시로 로고)

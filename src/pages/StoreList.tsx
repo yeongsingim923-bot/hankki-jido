@@ -1,9 +1,10 @@
 import { Link, NavLink, useParams } from "react-router-dom"
 import "../css/pages/StoreList.css"
 import { categories, statusText, type Store } from "../data/Dummy"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { fetchStores } from "../api/stores"
 import { setFavorite } from "../api/favorites"
+
 
 const AREA = "동성로" // 임시: 위치 기능을 붙이기 전까지 고정
 const HERE = { lat: "35.8693", lng: "128.5958" } // 임시: 거리순 기준 위치 (동성로 근처)
@@ -25,20 +26,54 @@ function StoreList() {
     const [list, setList] = useState<Store[]>([])
     const [total, setTotal] = useState(0)
 
-    // 카테고리나 정렬이 바뀌면 다시 불러오기
-    useEffect(() => {
-        const params: Record<string, string> = { area: AREA, sort, ...HERE }
+    
+    // 무한 스크롤: 지금까지 불러온 페이지(20개씩), 불러오는 중인지, 목록 맨 아래 표시
+    const [page, setPage] = useState(1)
+    const [loading, setLoading] = useState(false)
+    const bottomRef = useRef<HTMLDivElement>(null)
+    const requestId = useRef(0) // 카테고리 · 정렬이 바뀌면 예전 요청 결과는 버리기 위한 번호
+
+    // page번째 20개 불러오기 (1페이지면 새로, 2페이지부터는 아래에 이어 붙이기)
+    function load(nextPage: number) {
+        const id = ++requestId.current
+        const params: Record<string, string> = { area: AREA, sort, ...HERE, page: String(nextPage) }
         if (current) params.category = current.name // 서버에는 "한식"처럼 한글로 보내요
+        setLoading(true)
         fetchStores(params)
             .then((result) => {
-                setList(result.stores)
+                if (id !== requestId.current) return
+                setList((prev) => (nextPage === 1 ? result.stores : [...prev, ...result.stores]))
                 setTotal(result.total)
+                setPage(nextPage)
             })
             .catch(() => {
-                setList([])
-                setTotal(0)
+                if (id !== requestId.current) return
+                if (nextPage === 1) {
+                    setList([])
+                    setTotal(0)
+                }
             })
+            .finally(() => {
+                if (id === requestId.current) setLoading(false)
+            })
+    }
+
+    // 카테고리나 정렬이 바뀌면 1페이지부터 다시
+    useEffect(() => {
+        load(1)
     }, [category, sort])
+
+    // 목록 맨 아래가 화면에 보이면 다음 20개
+    const hasMore = list.length < total
+    useEffect(() => {
+        const target = bottomRef.current
+        if (!target || !hasMore || loading) return
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting) load(page + 1)
+        })
+        observer.observe(target)
+        return () => observer.disconnect()
+    }, [hasMore, loading, page])
 
     // 찜 버튼: 화면을 먼저 바꾸고 서버에 저장, 실패하면 되돌리기
     const toggleLike = async (id: string) => {
@@ -155,9 +190,12 @@ function StoreList() {
                         </li>
                     ))}
                 </ol>
+                {/* 무한 스크롤: 이 칸이 화면에 보이면 다음 20개를 불러와요 */}
+                <div ref={bottomRef} />
             </div>
         </section>
     )
 }
 
 export default StoreList
+

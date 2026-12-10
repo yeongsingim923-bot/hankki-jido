@@ -6,6 +6,7 @@ import { getStars } from "../utils/getStars"
 import { fetchStoreDetail, type StoreDetail as Detail } from "../api/storeDetail"
 import { fetchReviews } from "../api/reviews"
 import { setFavorite } from "../api/favorites"
+import { kakaoMapLink } from "../utils/kakaoMap"
 
 // 리뷰 정렬 버튼 (화면 글자 · 서버에 보내는 값)
 const REVIEW_SORTS = [
@@ -23,6 +24,7 @@ function StoreDetail() {
     const [store, setStore] = useState<Store | null>(null)
     const [detail, setDetail] = useState<Detail | null>(null)
     const [notFound, setNotFound] = useState(false)
+    const [pos, setPos] = useState({ lat: 0, lng: 0 }) // 가게 좌표 (카카오맵 길찾기 링크용)
 
     // 리뷰 (정렬이 바뀌면 다시 불러오기)
     const [reviewSort, setReviewSort] = useState("latest")
@@ -37,6 +39,7 @@ function StoreDetail() {
             .then((result) => {
                 setStore(result.store)
                 setDetail(result.detail)
+                setPos({ lat: result.lat, lng: result.lng })
             })
             .catch(() => setNotFound(true))
     }
@@ -57,6 +60,26 @@ function StoreDetail() {
         const result = await setFavorite(store.id, !store.liked)
         if (result === "ok") loadStore()
         else alert(result === "login" ? "로그인이 필요해요" : "찜하지 못했어요") // 임시: 로그인 안내 팝업 붙이기 전까지
+    }
+
+    // 공유 버튼: 휴대폰 등 공유 창이 있으면 띄우고, 없으면 주소 복사
+    async function share() {
+        if (!store) return
+        const url = window.location.href
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: store.name, url })
+            } catch {
+                // 공유 창을 닫은 경우 → 아무것도 안 해요
+            }
+            return
+        }
+        try {
+            await navigator.clipboard.writeText(url)
+            alert("가게 주소를 복사했어요") // 임시: 안내 문구 디자인 붙이기 전까지
+        } catch {
+            alert("주소를 복사하지 못했어요")
+        }
     }
 
     if (notFound) return <p style={{ padding: 40, textAlign: "center" }}>가게를 찾을 수 없어요</p> // 임시 문구
@@ -110,7 +133,7 @@ function StoreDetail() {
                     <div className="detail-card-way">
                         <strong>길 찾기</strong>
                         <p>{detail.address}</p>
-                        <a href="#" className="detail-kakao-btn">
+                        <a href={kakaoMapLink(store.name, pos.lat, pos.lng)} className="detail-kakao-btn" target="_blank" rel="noopener noreferrer">
                             <img src="/icon/kakaoMap-pin.png" alt="" />
                             카카오맵
                         </a>
@@ -124,7 +147,7 @@ function StoreDetail() {
                             </button>
                         </li>
                         <li>
-                            <button type="button">
+                            <button type="button" onClick={share}>
                                 <img src="/icon/shareIcon.png" alt="" />
                                 <span>공유</span>
                             </button>
@@ -270,7 +293,7 @@ function StoreDetail() {
                     <button type="button" className="detail-bottom-like" aria-label={`${store.name} 찜하기`} onClick={toggleLike}>
                         <img src={store.liked ? "/icon/likeOnIcon.png" : "/icon/likeOffIcon.png"} alt="" />
                     </button>
-                    <a href="#" className="detail-kakao-btn">
+                    <a href={kakaoMapLink(store.name, pos.lat, pos.lng)} target="_blank" rel="noreferrer" className="detail-kakao-btn">
                         <img src="/icon/kakaoMap-pin.png" alt="" />
                         카카오맵으로 길 찾기
                     </a>

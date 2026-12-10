@@ -1,8 +1,9 @@
 import { Link, useOutletContext } from "react-router-dom"
 import { useEffect, useState } from "react"
 import "../../css/pages/mypages/MyLikes.css"
-import { statusText, type Store } from "../../data/Dummy"
-import { fetchFavorites, type MyPageContext } from "../../api/mypage"
+import { statusText } from "../../data/Dummy"
+import { fetchFavorites, type MyPageContext, type StoreWithPos } from "../../api/mypage"
+import DirectionsPopup from "../../component/DirectionsPopup"
 import { setFavorite } from "../../api/favorites"
 
 // 필터 버튼 (화면 글자 · 서버에 보내는 값)
@@ -18,7 +19,10 @@ function MyLikes() {
 
     /* 찜한 가게 (서버에서) */
     const [filter, setFilter] = useState("all")
-    const [likedStores, setLikedStores] = useState<Store[]>([])
+    const [likedStores, setLikedStores] = useState<StoreWithPos[]>([])
+
+    // 길찾기 팝업에 보여 줄 가게 (null이면 닫힘)
+    const [directions, setDirections] = useState<StoreWithPos | null>(null)
 
     useEffect(() => {
         fetchFavorites(filter)
@@ -36,6 +40,7 @@ function MyLikes() {
         setLikedStores((prev) => prev.filter((store) => store.id !== id))
         reloadSummary()
     }
+
 
     return(
         <div className="my-likes">
@@ -79,7 +84,7 @@ function MyLikes() {
 
                         {/* 버튼 */}
                         <div className="my-likes-btns">
-                            <button type="button" className="my-likes-direction">
+                            <button type="button" className="my-likes-direction" onClick={() => setDirections(store)}>
                                 <img src="/icon/directionIcon.png" alt="" />
                                 길 찾기
                             </button>
@@ -91,6 +96,15 @@ function MyLikes() {
                     </li>
                 ))}
             </ul>
+            {/* 길찾기 팝업 */}
+            {directions && (
+                <DirectionsPopup
+                    name={directions.name}
+                    lat={directions.lat}
+                    lng={directions.lng}
+                    onClose={() => setDirections(null)}
+                />
+            )}
         </div>
     )
 }

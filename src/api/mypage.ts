@@ -31,16 +31,20 @@ export async function fetchSummary() {
   }
 }
 
+// 찜 · 최근 본 가게는 길찾기 팝업에 쓸 좌표도 같이 가져가요
+export type StoreWithPos = Store & { lat: number; lng: number }
+const withPos = (row: StoreRow) => ({ ...toStore(row), lat: Number(row.lat), lng: Number(row.lng) })
+
 // 찜 목록  status: all(전체) · open(영업 중) · closed(영업 중이 아닌 가게)
-export async function fetchFavorites(status: string): Promise<Store[]> {
+export async function fetchFavorites(status: string): Promise<StoreWithPos[]> {
   const data: { items: StoreRow[] } = await getJson(`/api/favorites?status=${status}`)
-  return data.items.map((row) => ({ ...toStore(row), liked: true }))
+  return data.items.map((row) => ({ ...withPos(row), liked: true }))
 }
 
 // 최근 본 가게  order: latest(최신순) · oldest(오래된 순)
-export async function fetchRecent(order: string): Promise<Store[]> {
+export async function fetchRecent(order: string): Promise<StoreWithPos[]> {
   const data: { items: StoreRow[] } = await getJson(`/api/recent-views?order=${order}`)
-  return data.items.map(toStore)
+  return data.items.map(withPos)
 }
 
 // 최근 본 가게 하나 지우기 (X 버튼)

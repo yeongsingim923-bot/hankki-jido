@@ -1,7 +1,8 @@
 //가게 목록 (수정·삭제 버튼)
 
 import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
+import { adminLogout } from "./adminAuth"
 
 // 서버가 돌려주는 가게 한 줄의 모양
 type AdminStore = {
@@ -19,6 +20,13 @@ export default function AdminStoreList() {
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
   const [loading, setLoading] = useState(false)
+  const navigate = useNavigate()
+
+  // 관리자 로그아웃
+  async function logout() {
+    await adminLogout()
+    navigate("/admin/login", { replace: true })
+  }  
 
   // 가게 목록 불러오기 (위치 없이 요청 → 번호순)
   async function load(nextPage: number) {
@@ -53,7 +61,10 @@ export default function AdminStoreList() {
     <div style={{ maxWidth: 960, margin: "40px auto", padding: "0 16px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h1>관리자 · 가게 목록</h1>
-        <Link to="/admin/stores/new">+ 가게 등록</Link>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <Link to="/admin/stores/new">+ 가게 등록</Link>
+          <button onClick={logout}>로그아웃</button>
+        </div>
       </div>
 
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 16 }}>

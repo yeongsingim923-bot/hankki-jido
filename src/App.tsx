@@ -15,6 +15,8 @@ import MyEdit from "./pages/mypages/MyEdit"
 {/*관리자용 */}
 import AdminStoreList from "./pages/admin/AdminStoreList"
 import AdminStoreForm from "./pages/admin/AdminStoreForm"
+import AdminLogin from "./pages/admin/AdminLogin"
+import RequireAdmin from "./pages/admin/RequireAdmin"
 
 function App() {  
 
@@ -39,9 +41,10 @@ function App() {
                 </Route>
             
                 {/*관리자용 */}
-                <Route path="/admin" element={<AdminStoreList />} />
-                <Route path="/admin/stores/new" element={<AdminStoreForm />} />
-                <Route path="/admin/stores/:storeId" element={<AdminStoreForm />} />
+                <Route path="/admin/login" element={<AdminLogin />} />
+                <Route path="/admin" element={<RequireAdmin><AdminStoreList /></RequireAdmin>} />
+                <Route path="/admin/stores/new" element={<RequireAdmin><AdminStoreForm /></RequireAdmin>} />
+                <Route path="/admin/stores/:storeId" element={<RequireAdmin><AdminStoreForm /></RequireAdmin>} />
             </Routes>
         </>
     )

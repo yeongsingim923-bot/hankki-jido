@@ -1,0 +1,145 @@
+/* 길찾기 팝업
+   - 피그마(교육 파일) "11.23 - 맛집 ( 길찾기" · "11.30 - 맛집 반응형 ( 마이페이지 - 길 찾기" 기준
+   - 색은 common.css 의 컬러 변수를 써요
+   - "카카오맵으로 길 찾기" 버튼은 디자인에 없어서 가게 상세의 카카오맵 버튼 모양을 따랐어요 (A 확인 필요) */
+
+/* PC · 태블릿: 가운데 팝업 */
+@media (min-width : 768px){
+    .directions-dim {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: var(--color-dim);
+    }
+
+    .directions-popup {
+        display: flex;
+        flex-direction: column;
+        width: 857px;
+        max-width: calc(100% - 40px);
+        height: 775px;
+        max-height: calc(100vh - 40px);
+        padding: 39px 46px 47px 49px;
+        border-radius: 20px;
+        background: var(--color-bg);
+    }
+
+    .directions-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 0 12px 30px -12px;
+    }
+
+    .directions-top h2 {
+        font-size: 32px;
+        font-weight: 700;
+        line-height: normal;
+    }
+
+    .directions-back {
+        display: none;
+    }
+
+    .directions-close {
+        border: 0;
+        background: none;
+        font-size: 32px;
+        font-weight: 700;
+        line-height: normal;
+        cursor: pointer;
+    }
+
+    .directions-map {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        border-radius: 15px;
+        background: var(--color-input);
+    }
+
+    .directions-kakao {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        height: 62px;
+        margin-top: 16px;
+        border-radius: 4px;
+        background: var(--color-kakao);
+        font-size: 17px;
+        font-weight: 500;
+    }
+
+    .directions-kakao img {
+        width: 38px;
+    }
+}
+
+/* 모바일: 전체 화면 (위쪽 "<" 뒤로 · 제목 막대) */
+@media (max-width : 767px){
+    .directions-dim {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: var(--color-bg);
+    }
+
+    .directions-popup {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .directions-top {
+        display: flex;
+        align-items: center;
+        height: 54px;
+        padding: 0 24px;
+        background: var(--color-border);
+    }
+
+    .directions-top h2 {
+        font-size: 16px;
+        font-weight: 400;
+        line-height: normal;
+    }
+
+    .directions-back {
+        margin-right: 23px;
+        border: 0;
+        background: none;
+        font-size: 16px;
+        line-height: normal;
+        cursor: pointer;
+    }
+
+    .directions-close {
+        display: none;
+    }
+
+    .directions-map {
+        flex: 1;
+        background: var(--color-input);
+    }
+
+    .directions-kakao {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        height: 46px;
+        margin: 16px;
+        border-radius: 8px;
+        background: var(--color-kakao);
+        font-size: 15px;
+        font-weight: 500;
+    }
+
+    .directions-kakao img {
+        width: 31px;
+    }
+}

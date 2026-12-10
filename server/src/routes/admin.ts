@@ -1,12 +1,13 @@
 import { Router } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
-import { db } from "../db";     // import { requireAdmin } from "../middlewares/requireAdmin"; // TODO: 배포 전에 다시 켜기
+import { db } from "../db";
+import { requireAdmin } from "../middlewares/requireAdmin";
 import { readHours } from "../utils/businessHours";
 import { runWeeklyStats } from "../jobs/weekly";
 import { upload, savePhoto } from "../utils/photos";
 
 export const adminRouter = Router();
-// adminRouter.use(requireAdmin); // TODO: 배포 전에 다시 켜기 (지금은 개발용으로 꺼둠)
+adminRouter.use(requireAdmin); // 이 아래 관리자 API는 모두 관리자 로그인 필요
 
 const CATEGORIES = ["한식", "중식", "일식", "양식", "분식", "고기", "카페·디저트", "술집"];
 

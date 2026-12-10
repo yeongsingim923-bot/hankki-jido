@@ -6,6 +6,7 @@ import "dotenv/config";
 declare module "express-session" {
   interface SessionData {
     memberId: number;
+    isAdmin: boolean;
   }
 }
 

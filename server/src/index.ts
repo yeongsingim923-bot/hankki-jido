@@ -4,6 +4,7 @@ import multer from "multer";
 import { db } from "./db";
 import { storesRouter } from "./routes/stores";
 import { adminRouter } from "./routes/admin";
+import { adminAuthRouter } from "./routes/adminAuth";
 import { searchRouter } from "./routes/search";
 import { authRouter } from "./routes/auth";
 import { devRouter } from "./routes/dev";
@@ -27,6 +28,7 @@ app.get("/api/health", async (_req, res) => {   // 3. 연결 확인용 주소
 });
 
 app.use("/api/stores", storesRouter);
+app.use("/api/admin/auth", adminAuthRouter); // 관리자 로그인 (관리자 보호보다 먼저)
 app.use("/api/admin", adminRouter);
 app.use("/api/search", searchRouter);
 app.use("/api/auth", authRouter);
