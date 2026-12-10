@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
+import { findCoords } from "./kakaoGeocode"
 
 const CATEGORIES = ["한식", "중식", "일식", "양식", "분식", "고기", "카페·디저트", "술집"]
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"]
@@ -123,6 +124,25 @@ export default function AdminStoreForm() {
     }))
   }
 
+    // 주소로 좌표 찾기 (카카오 주소 검색)
+  async function fillCoords() {
+    if (!form.address.trim()) {
+      alert("주소를 먼저 입력해 주세요")
+      return
+    }
+    try {
+      const result = await findCoords(form.address)
+      if (!result) {
+        alert("이 주소로 위치를 찾지 못했어요. 주소를 다시 확인해 주세요")
+        return
+      }
+      setForm((prev) => ({ ...prev, lat: result.lat, lng: result.lng }))
+      setMessage(`좌표를 채웠어요: ${result.found}`)
+    } catch {
+      alert("카카오 지도를 불러오지 못했어요 (키 · 도메인 확인)")
+    }
+  }
+  
   // 가게 저장 (등록 또는 수정)
   async function saveStore(e: React.FormEvent) {
     e.preventDefault() // 폼 제출 시 페이지가 새로 고쳐지지 않게
@@ -298,6 +318,7 @@ export default function AdminStoreForm() {
             style={{ flex: 1 }}
             onChange={(e) => change("address", e.target.value)}
           />
+          <button type="button" onClick={fillCoords}>좌표 찾기</button>
         </div>
          <div style={row}>
           {/* 지역(동네): 랭킹을 "지역 · 카테고리"별로 매길 때 써요 */}
