@@ -22,9 +22,9 @@ function Header() {
                     </h1>                
 
                     <nav className="header-menu">
-                        <Link to="/mypage/likes" aria-label="찜 목록">
+                        {/* <Link to="/mypage/likes" aria-label="찜 목록">
                             <img src="/icon/heartIcon.png" alt="" />
-                        </Link>
+                        </Link> */}
 
                         <Link to="/mypage" aria-label="마이페이지">
                             <img src="/icon/userIcon.png" alt="" />

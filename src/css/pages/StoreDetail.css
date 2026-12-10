@@ -1,0 +1,1017 @@
+@media (min-width : 768px){
+
+    .detail {
+        padding: 48px 24px 80px 24px;
+    }
+
+    .detail .inner {
+        display: grid;
+        grid-template-columns: 686px 450px;
+        grid-template-areas:
+            "photos photos"
+            "head card"
+            "content card";
+        justify-content: center;
+        gap: 32px 20px;
+    }
+
+    /* 사진 */
+
+    .detail .detail-photos {
+        grid-area: photos;
+        display: grid;
+        grid-template-columns: 686px 1fr;
+        gap: 20px;
+    }
+
+    .detail .detail-photo-main img {
+        width: 100%;
+        height: 358px;
+        object-fit: cover;
+    }
+
+    .detail .detail-photo-count {
+        display: none;
+    }
+
+    .detail .detail-photo-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px 20px;
+    }
+
+    .detail .detail-photo-list li img {
+        width: 100%;
+        height: 174px;
+        object-fit: cover;
+    }
+
+    .detail .detail-photo-more {
+        position: relative;
+        display: block;
+        width: 100%;
+    }
+
+    .detail .detail-photo-more span {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: rgba(17, 17, 17, 0.5);
+        color: var(--color-white);
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    /* 가게 이름 */
+
+    .detail .detail-head {
+        grid-area: head;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .detail .detail-meta {
+        font-size: 16px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-head h2 {
+        font-size: 32px;
+        font-weight: 700;
+    }
+
+    .detail .detail-rating {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        color: var(--color-text-light);
+    }
+
+    .detail .detail-rating img {
+        width: 18px;
+    }
+
+    .detail .detail-rating b {
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--color-text);
+    }
+
+    /* 오른쪽 카드 */
+
+    .detail .detail-card {
+        grid-area: card;
+        align-self: start;
+        position: sticky;
+        top: 39px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 24px 30px;
+        border-radius: 12px;
+        background: var(--color-bg-gray);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .detail .detail-card-today {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .detail .detail-card-today strong {
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    .detail .detail-card-break {
+        padding: 0 0 16px;
+        border-bottom: 1px solid var(--color-text-light);
+        font-size: 17px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-card-way {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 0 20px;
+        border-bottom: 1px solid var(--color-text-light);
+    }
+
+    .detail .detail-card-way strong {
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    .detail .detail-card-way p {
+        font-size: 17px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-kakao-btn {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        height: 62px;
+        border-radius: 4px;
+        background: var(--color-kakao);
+        font-size: 17px;
+        font-weight: 500;
+    }
+
+    .detail .detail-kakao-btn img {
+        width: 38px;
+    }
+
+    .detail .detail-actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .detail .detail-actions button,
+    .detail .detail-actions a {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        height: 62px;
+        border: 1px solid var(--color-border);
+        border-radius: 4px;
+        background: var(--color-white);
+        font-size: 11px;
+    }
+
+    .detail .detail-actions img {
+        width: 20px;
+    }
+
+    /* 본문 */
+
+    .detail .detail-content {
+        grid-area: content;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+    }
+
+    /* 탭 */
+
+    .detail .detail-tabs {
+        display: flex;
+        gap: 36px;
+        border-bottom: 1px solid var(--color-text);
+    }
+
+    .detail .detail-tabs a,
+    .detail .detail-tabs button {
+        padding: 0 0 10px;
+        border-bottom: 3px solid transparent;
+        font-size: 18px;
+    }
+
+    .detail .detail-tabs .active {
+        border-bottom-color: var(--color-text);
+        font-weight: 700;
+    }
+
+    /* 정보 */
+
+    .detail .detail-info {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 30px 20px;
+        padding: 0 0 32px;
+        border-bottom: 1px solid var(--color-text);
+    }
+
+    .detail .detail-info div {
+        display: flex;
+    }
+
+    .detail .detail-info dt {
+        width: 142px;
+        font-size: 18px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-info dd {
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    /* 메뉴 */
+
+    .detail .detail-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 0 0 32px;
+        border-bottom: 1px solid var(--color-text);
+    }
+
+    .detail .detail-menu h3,
+    .detail .detail-review h3 {
+        font-size: 26px;
+        font-weight: 700;
+    }
+
+    .detail .detail-menu-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .detail .detail-menu-list li {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .detail .detail-menu-list img {
+        width: 97px;
+        height: 82px;
+        object-fit: cover;
+    }
+
+    .detail .detail-menu-name {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .detail .detail-menu-name strong {
+        font-size: 15px;
+        font-weight: 500;
+    }
+
+    .detail .detail-menu-name span {
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-menu-list b {
+        font-size: 15px;
+        font-weight: 500;
+    }
+
+    .detail .detail-side-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px 20px;
+    }
+
+    .detail .detail-side-list li {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-more-btn {
+        height: 62px;
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    .detail .detail-more-btn span {
+        color: var(--color-text-light);
+    }
+
+    /* 리뷰 */
+
+    .detail .detail-review {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .detail .detail-review-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .detail .detail-write-btn {
+        display: flex;
+        align-items: center;
+        height: 36px;
+        padding: 0 26px;
+        border: 1px solid var(--color-text-light);
+        border-radius: 4px;
+        font-size: 14px;
+    }
+
+    .detail .detail-score {
+        display: flex;
+        align-items: center;
+        gap: 56px;
+        padding: 20px 56px;
+        border-radius: 10px;
+        background: var(--color-input);
+    }
+
+    .detail .detail-score-avg {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .detail .detail-score-avg img {
+        width: 64px;
+    }
+
+    .detail .detail-score-avg strong {
+        font-size: 34px;
+        font-weight: 800;
+    }
+
+    .detail .detail-score-bars {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .detail .detail-score-bars li {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-size: 12px;
+    }
+
+    .detail .detail-score-bar {
+        flex: 1;
+        height: 10px;
+        border-radius: 5px;
+        background: var(--color-border);
+        overflow: hidden;
+    }
+
+    .detail .detail-score-bar div {
+        height: 100%;
+        border-radius: 5px;
+        background: var(--color-star);
+    }
+
+    .detail .detail-review-sort {
+        display: flex;
+        gap: 18px;
+    }
+
+    .detail .detail-review-sort button {
+        height: 32px;
+        padding: 0 16px;
+        border: 1px solid var(--color-border);
+        border-radius: 16px;
+        font-size: 15px;
+    }
+
+    .detail .detail-review-sort button.active {
+        border-color: var(--color-text);
+        background: var(--color-text);
+        color: var(--color-white);
+    }
+
+    .detail .detail-review-list li {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--color-text-light);
+    }
+
+    .detail .detail-review-user {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .detail .detail-review-user img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+    }
+
+    .detail .detail-review-user strong {
+        font-size: 15px;
+        font-weight: 500;
+    }
+
+    .detail .detail-review-rating {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .detail .detail-review-stars {
+        display: flex;
+    }
+
+    .detail .detail-review-stars img {
+        width: 22px;
+    }
+
+    .detail .detail-review-rating span {
+        font-size: 13px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-review-list p {
+        font-size: 15px;
+        line-height: 1.5;
+    }
+
+    /* 모바일 전용 아래 버튼은 숨기기 */
+
+    .detail .detail-bottom {
+        display: none;
+    }
+}
+
+@media (min-width : 768px) and (max-width : 1203px){
+
+    .detail .inner {
+        grid-template-columns: 1fr 300px;
+    }
+
+    .detail .detail-photos {
+        grid-template-columns: 2fr 1fr;
+    }
+
+    .detail .detail-menu-list,
+    .detail .detail-side-list,
+    .detail .detail-info {
+        grid-template-columns: 1fr;
+    }
+
+    .detail .detail-photo-more span {
+        font-size: 15px;
+    }
+
+    .detail .detail-card-break {
+        font-size: 15px;
+    }
+}
+
+@media (max-width : 767px){
+
+    .detail {
+        padding: 0 0 0 0;
+    }
+
+    .detail .inner {
+        display: grid;
+        grid-template-columns: 16px 1fr 16px;
+        grid-template-areas:
+            "photos photos photos"
+            ". head ."
+            ". card ."
+            ". content ."
+            "bottom bottom bottom";
+        gap: 20px 0;
+    }
+
+    /* 사진 */
+
+    .detail .detail-photos {
+        grid-area: photos;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .detail .detail-photo-main {
+        position: relative;
+    }
+
+    .detail .detail-photo-main img {
+        width: 100%;
+        aspect-ratio: 390 / 304;
+        object-fit: cover;
+    }
+
+    .detail .detail-photo-count {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        background: rgba(17, 17, 17, 0.5);
+        color: var(--color-white);
+        font-size: 14px;
+    }
+
+    .detail .detail-photo-list {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        padding: 0 16px;
+    }
+
+    .detail .detail-photo-list li img {
+        width: 100%;
+        aspect-ratio: 81 / 65;
+        object-fit: cover;
+        border-radius: 4px;
+    }
+
+    .detail .detail-photo-more {
+        position: relative;
+        display: block;
+        width: 100%;
+    }
+
+    .detail .detail-photo-more span {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 4px;
+        background: rgba(17, 17, 17, 0.7);
+        color: var(--color-white);
+        font-size: 11px;
+    }
+
+    /* 가게 이름 */
+
+    .detail .detail-head {
+        grid-area: head;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .detail .detail-meta {
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-head h2 {
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .detail .detail-rating {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--color-text-light);
+    }
+
+    .detail .detail-rating img {
+        width: 14px;
+    }
+
+    .detail .detail-rating b {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--color-text);
+    }
+
+    /* 카드 */
+
+    .detail .detail-card {
+        grid-area: card;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 24px 26px;
+        border-radius: 12px;
+        background: var(--color-bg-gray);
+    }
+
+    .detail .detail-card-today {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .detail .detail-card-today strong {
+        font-size: 16px;
+        font-weight: 500;
+    }
+
+    .detail .detail-card-break {
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-card-way strong,
+    .detail .detail-card-way .detail-kakao-btn {
+        display: none;
+    }
+
+    .detail .detail-card-way p {
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        padding: 6px 0 0;
+    }
+
+    .detail .detail-actions button,
+    .detail .detail-actions a {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+        width: 100%;
+        height: 52px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        background: var(--color-white);
+        font-size: 11px;
+    }
+
+    .detail .detail-actions img {
+        width: 20px;
+    }
+
+    /* 본문 */
+
+    .detail .detail-content {
+        grid-area: content;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    /* 탭 */
+
+    .detail .detail-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-bottom: 1px solid var(--color-text);
+    }
+
+    .detail .detail-tabs a,
+    .detail .detail-tabs button {
+        padding: 0 0 10px;
+        border-bottom: 3px solid transparent;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .detail .detail-tabs .active {
+        border-bottom-color: var(--color-text);
+        font-weight: 700;
+    }
+
+    /* 정보 */
+
+    .detail .detail-info {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 0 0 24px;
+        border-bottom: 1px solid var(--color-text-light);
+    }
+
+    .detail .detail-info div {
+        display: flex;
+    }
+
+    .detail .detail-info dt {
+        width: 120px;
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-info dd {
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    /* 메뉴 */
+
+    .detail .detail-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 0 24px;
+        border-bottom: 1px solid var(--color-text-light);
+    }
+
+    .detail .detail-menu h3,
+    .detail .detail-review h3 {
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .detail .detail-menu-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .detail .detail-menu-list li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .detail .detail-menu-list img {
+        width: 116px;
+        height: 82px;
+        object-fit: cover;
+        border-radius: 4px;
+    }
+
+    .detail .detail-menu-name {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .detail .detail-menu-name strong {
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .detail .detail-menu-name span {
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-menu-list b {
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .detail .detail-side-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .detail .detail-side-list li {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-more-btn {
+        height: 38px;
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .detail .detail-more-btn span {
+        color: var(--color-text-light);
+    }
+
+    /* 리뷰 */
+
+    .detail .detail-review {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .detail .detail-review-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .detail .detail-write-btn {
+        display: flex;
+        align-items: center;
+        height: 26px;
+        padding: 0 16px;
+        border: 1px solid var(--color-text-light);
+        border-radius: 4px;
+        font-size: 12px;
+    }
+
+    .detail .detail-score {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 32px 20px;
+        border-radius: 10px;
+        background: var(--color-input);
+    }
+
+    .detail .detail-score-avg {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .detail .detail-score-avg img {
+        width: 28px;
+    }
+
+    .detail .detail-score-avg strong {
+        font-size: 20px;
+        font-weight: 800;
+    }
+
+    .detail .detail-score-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .detail .detail-score-bars li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 12px;
+    }
+
+    .detail .detail-score-bar {
+        flex: 1;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--color-border);
+        overflow: hidden;
+    }
+
+    .detail .detail-score-bar div {
+        height: 100%;
+        border-radius: 4px;
+        background: var(--color-star);
+    }
+
+    .detail .detail-review-sort {
+        display: flex;
+        gap: 10px;
+    }
+
+    .detail .detail-review-sort button {
+        height: 26px;
+        padding: 0 12px;
+        border: 1px solid var(--color-border);
+        border-radius: 13px;
+        font-size: 12px;
+    }
+
+    .detail .detail-review-sort button.active {
+        border-color: var(--color-text);
+        background: var(--color-text);
+        color: var(--color-white);
+    }
+
+    .detail .detail-review-list li {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--color-text-light);
+    }
+
+    .detail .detail-review-user {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .detail .detail-review-user img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+    }
+
+    .detail .detail-review-user strong {
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .detail .detail-review-rating {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .detail .detail-review-stars {
+        display: flex;
+    }
+
+    .detail .detail-review-stars img {
+        width: 20px;
+    }
+
+    .detail .detail-review-rating span {
+        font-size: 12px;
+        color: var(--color-text-sub);
+    }
+
+    .detail .detail-review-list p {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    /* 아래 버튼 */
+
+    .detail .detail-bottom {
+        grid-area: bottom;
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        display: flex;
+        gap: 12px;
+        padding: 20px 16px;
+        border-top: 1px solid var(--color-border);
+        background: var(--color-white);
+    }
+
+    .detail .detail-bottom-like {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 80px;
+        height: 46px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+    }
+
+    .detail .detail-bottom-like img {
+        width: 24px;
+    }
+
+    .detail .detail-bottom .detail-kakao-btn {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        height: 46px;
+        border-radius: 8px;
+        background: var(--color-kakao);
+        font-size: 15px;
+        font-weight: 500;
+    }
+
+    .detail .detail-bottom .detail-kakao-btn img {
+        width: 31px;
+    }
+}

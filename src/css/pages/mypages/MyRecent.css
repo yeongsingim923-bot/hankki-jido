@@ -1,0 +1,61 @@
+@media (min-width : 768px){
+
+    /* 사진과 이름 사이 간격 (찜 목록과 맞추기) */
+
+    .my-likes .my-likes-list li.my-recent-item {
+        gap: 8px;
+    }
+
+    .my-likes .my-likes-list li.my-recent-item .my-likes-btns {
+        padding: 10px 0 0;
+    }
+
+    /* 사진 + X 버튼 */
+
+    .my-recent-img {
+        position: relative;
+    }
+
+    .my-recent-remove {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 4px;
+        background: var(--color-white);
+        color: var(--color-text-sub);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+    }
+}
+
+@media (max-width : 767px){
+
+    /* 사진 + X 버튼 */
+
+    .my-recent-img {
+        position: relative;
+    }
+
+    .my-recent-remove {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 4px;
+        background: var(--color-white);
+        color: var(--color-text-sub);
+        font-size: 14px;
+        line-height: 1;
+        font-weight: 700;
+    }
+}
