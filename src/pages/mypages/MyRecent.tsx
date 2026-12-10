@@ -1,15 +1,51 @@
-import { Link } from "react-router-dom"
-import "../../css/pages/mypages/MyLikes.css"                       
-import "../../css/pages/mypages/MyRecent.css"                      
-import { recentIds, statusText, stores, type Store } from "../../data/Dummy"
+import { Link, useOutletContext } from "react-router-dom"
+import { useEffect, useState } from "react"
+import "../../css/pages/mypages/MyLikes.css"
+import "../../css/pages/mypages/MyRecent.css"
+import { statusText, type Store } from "../../data/Dummy"
+import { fetchRecent, removeRecent, type MyPageContext } from "../../api/mypage"
+import { setFavorite } from "../../api/favorites"
+
+// 정렬 버튼 (화면 글자 · 서버에 보내는 값)
+const ORDERS = [
+    { label: "최신순", value: "latest" },
+    { label: "오래된 순", value: "oldest" },
+]
 
 function MyRecent() {
 
-    // 최근 본 순서대로 가게 찾기
-    const recentStores = recentIds
-        .map((id) => stores.find((store) => store.id === id))
-        .filter((store): store is Store => store !== undefined)
+    const { reloadSummary } = useOutletContext<MyPageContext>()
 
+    // 최근 본 가게 (서버에서)
+    const [order, setOrder] = useState("latest")
+    const [recentStores, setRecentStores] = useState<Store[]>([])
+
+    useEffect(() => {
+        fetchRecent(order)
+            .then(setRecentStores)
+            .catch(() => setRecentStores([]))
+    }, [order])
+
+    // X 버튼: 목록에서 빼기
+    async function remove(id: string) {
+        if (!(await removeRecent(id))) {
+            alert("지우지 못했어요")
+            return
+        }
+        setRecentStores((prev) => prev.filter((store) => store.id !== id))
+        reloadSummary()
+    }
+
+    // 하트: 찜하기 · 찜 해제
+    async function toggleLike(store: Store) {
+        const result = await setFavorite(store.id, !store.liked)
+        if (result !== "ok") {
+            alert("찜하지 못했어요")
+            return
+        }
+        setRecentStores((prev) => prev.map((item) => (item.id === store.id ? { ...item, liked: !store.liked } : item)))
+        reloadSummary()
+    }
     return(
         <div className="my-likes">
             <div className="my-likes-top">
@@ -17,8 +53,17 @@ function MyRecent() {
 
                 {/* 정렬: 선택된 버튼에 active 클래스 */}
                 <ul className="my-likes-filter">
-                    <li><button type="button" className="active">최신순</button></li>
-                    <li><button type="button">오래된 순</button></li>
+                    {ORDERS.map((item) => (
+                        <li key={item.value}>
+                            <button
+                                type="button"
+                                className={order === item.value ? "active" : ""}
+                                onClick={() => setOrder(item.value)}
+                            >
+                                {item.label}
+                            </button>
+                        </li>
+                    ))}
                 </ul>
             </div>
 
@@ -31,7 +76,7 @@ function MyRecent() {
                                 <img src={store.image} alt="" className="my-likes-img" />
                             </Link>
 
-                            <button type="button" className="my-recent-remove" aria-label={`${store.name} 최근 본 목록에서 삭제`}>
+                            <button type="button" className="my-recent-remove" aria-label={`${store.name} 최근 본 목록에서 삭제`} onClick={() => remove(store.id)}>
                                 X
                             </button>
                         </div>
@@ -58,7 +103,7 @@ function MyRecent() {
                             </button>
 
                             {/* 찜한 가게만 빨간 하트 */}
-                            <button type="button" className="my-likes-like" aria-label={`${store.name} 찜하기`}>
+                            <button type="button" className="my-likes-like" aria-label={`${store.name} 찜하기`} onClick={() => toggleLike(store)}>
                                 <img src={store.liked ? "/icon/likeOnIcon.png" : "/icon/likeOffIcon.png"} alt="" />
                             </button>
                         </div>

@@ -1,27 +1,69 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import "../css/pages/StoreDetail.css"
-import { statusText, storeDetail, stores } from "../data/Dummy"
+import { statusText, type Store } from "../data/Dummy"
 import { getStars } from "../utils/getStars"
+import { fetchStoreDetail, type StoreDetail as Detail } from "../api/storeDetail"
+import { fetchReviews } from "../api/reviews"
+import { setFavorite } from "../api/favorites"
+
+// 리뷰 정렬 버튼 (화면 글자 · 서버에 보내는 값)
+const REVIEW_SORTS = [
+    { label: "최신순", value: "latest" },
+    { label: "높은 별점 순", value: "high" },
+    { label: "낮은 별점 순", value: "low" },
+]
 
 function StoreDetail() {
 
-    // 주소에서 가게 id 꺼내기 (/store/halmae → "halmae")
-    const { storeId } = useParams()
+    // 주소에서 가게 번호 꺼내기 (/store/3 → "3")
+    const { storeId = "" } = useParams()
 
-    // 가게 찾기 (못 찾으면 첫 번째 가게)
-    const store = stores.find((item) => item.id === storeId) ?? stores[0]
+    // 서버에서 받은 가게 · 상세 정보
+    const [store, setStore] = useState<Store | null>(null)
+    const [detail, setDetail] = useState<Detail | null>(null)
+    const [notFound, setNotFound] = useState(false)
 
-    // 상세 정보 (지금은 할매국밥 하나)
-    const detail = storeDetail
+    // 리뷰 (정렬이 바뀌면 다시 불러오기)
+    const [reviewSort, setReviewSort] = useState("latest")
+    const [reviewList, setReviewList] = useState<Detail["reviews"]>([])
 
     // 메뉴 펼치기, 리뷰 전체 보기
     const [menuOpen, setMenuOpen] = useState(false)
     const [reviewOpen, setReviewOpen] = useState(false)
 
-    // 리뷰는 처음에 2개만
-    const reviews = reviewOpen ? detail.reviews : detail.reviews.slice(0, 2)
+    function loadStore() {
+        fetchStoreDetail(storeId)
+            .then((result) => {
+                setStore(result.store)
+                setDetail(result.detail)
+            })
+            .catch(() => setNotFound(true))
+    }
 
+    useEffect(() => {
+        loadStore()
+    }, [storeId])
+
+    useEffect(() => {
+        fetchReviews(storeId, reviewSort)
+            .then(setReviewList)
+            .catch(() => setReviewList([]))
+    }, [storeId, reviewSort])
+
+    // 찜 버튼: 저장한 뒤 가게 정보를 다시 불러와 찜 수까지 맞춰요
+    async function toggleLike() {
+        if (!store) return
+        const result = await setFavorite(store.id, !store.liked)
+        if (result === "ok") loadStore()
+        else alert(result === "login" ? "로그인이 필요해요" : "찜하지 못했어요") // 임시: 로그인 안내 팝업 붙이기 전까지
+    }
+
+    if (notFound) return <p style={{ padding: 40, textAlign: "center" }}>가게를 찾을 수 없어요</p> // 임시 문구
+    if (!store || !detail) return null // 불러오는 중
+
+    // 리뷰는 처음에 2개만
+    const reviews = reviewOpen ? reviewList : reviewList.slice(0, 2)
     return(
         <section className="detail">
             <div className="inner">
@@ -48,7 +90,7 @@ function StoreDetail() {
 
                 {/* 가게 이름 */}
                 <div className="detail-head">
-                    <p className="detail-meta">{store.categoryName} · {store.food} · {detail.ranking}</p>
+                    <p className="detail-meta">{store.categoryName} · {store.food}{detail.ranking && ` · ${detail.ranking}`}</p>
                     <h2>{store.name}</h2>
                     <p className="detail-rating">
                         <img src="/icon/starIcon.png" alt="별점" />
@@ -63,7 +105,7 @@ function StoreDetail() {
                         <span className={`status status-${store.status}`}>{statusText[store.status]}</span>
                         <strong>오늘 {detail.hours}</strong>
                     </div>
-                    <p className="detail-card-break">브레이크 {detail.breakTime} · 월요일 휴무</p>
+                    <p className="detail-card-break">브레이크 {detail.breakTime} · {detail.holiday}</p>
 
                     <div className="detail-card-way">
                         <strong>길 찾기</strong>
@@ -76,8 +118,8 @@ function StoreDetail() {
 
                     <ul className="detail-actions">
                         <li>
-                            <button type="button">
-                                <img src="/icon/likeOffIcon.png" alt="" />
+                            <button type="button" onClick={toggleLike}>
+                                <img src={store.liked ? "/icon/likeOnIcon.png" : "/icon/likeOffIcon.png"} alt="" />
                                 <span>찜 {detail.likeCount}</span>
                             </button>
                         </li>
@@ -179,9 +221,17 @@ function StoreDetail() {
 
                         {/* 정렬: 선택된 버튼에 active 클래스 */}
                         <ul className="detail-review-sort">
-                            <li><button type="button" className="active">최신순</button></li>
-                            <li><button type="button">높은 별점 순</button></li>
-                            <li><button type="button">낮은 별점 순</button></li>
+                            {REVIEW_SORTS.map((item) => (
+                                <li key={item.value}>
+                                    <button
+                                        type="button"
+                                        className={reviewSort === item.value ? "active" : ""}
+                                        onClick={() => setReviewSort(item.value)}
+                                    >
+                                        {item.label}
+                                    </button>
+                                </li>
+                            ))}
                         </ul>
 
                         {/* 리뷰 목록 */}
@@ -217,8 +267,8 @@ function StoreDetail() {
 
                 {/* 모바일 아래 버튼 */}
                 <div className="detail-bottom">
-                    <button type="button" className="detail-bottom-like" aria-label={`${store.name} 찜하기`}>
-                        <img src="/icon/likeOffIcon.png" alt="" />
+                    <button type="button" className="detail-bottom-like" aria-label={`${store.name} 찜하기`} onClick={toggleLike}>
+                        <img src={store.liked ? "/icon/likeOnIcon.png" : "/icon/likeOffIcon.png"} alt="" />
                     </button>
                     <a href="#" className="detail-kakao-btn">
                         <img src="/icon/kakaoMap-pin.png" alt="" />

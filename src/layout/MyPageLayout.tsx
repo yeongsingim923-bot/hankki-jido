@@ -1,16 +1,37 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom"
-import { stores, user } from "../data/Dummy"
+import { useEffect, useState } from "react"
+import { fetchSummary, LoginRequired, type MyPageContext } from "../api/mypage"
 import "../css/layout/MyPageLayout.css"
+
+type Summary = Awaited<ReturnType<typeof fetchSummary>>
 
 function MyPageLayout() {
 
-    // 찜한 가게 개수
-    const likeCount = stores.filter((store) => store.liked).length
+    // 프로필 · 개수 (서버에서)
+    const [summary, setSummary] = useState<Summary | null>(null)
+    const [needLogin, setNeedLogin] = useState(false)
 
     // 회원 정보 수정 화면인지
     const { pathname } = useLocation()
     const isEdit = pathname === "/mypage/edit"
 
+    function loadSummary() {
+        fetchSummary()
+            .then(setSummary)
+            .catch((error) => {
+                if (error instanceof LoginRequired) setNeedLogin(true)
+            })
+    }
+
+    useEffect(() => {
+        loadSummary()
+    }, [])
+
+    if (needLogin) return <p style={{ padding: 40, textAlign: "center" }}>로그인이 필요해요</p> // 임시: 로그인 안내 화면 붙이기 전까지
+    if (!summary) return null // 불러오는 중
+
+    const { user, likeCount } = summary
+    const context: MyPageContext = { user, reloadSummary: loadSummary }
     return(
     
         <section className={isEdit ? "mypage is-edit" : "mypage"}>
@@ -51,7 +72,7 @@ function MyPageLayout() {
 
                 {/* 오른쪽: 각 페이지 내용 */}
                 <div className="mypage-content">
-                    <Outlet />
+                    <Outlet context={context} />
                 </div>
             </div>
         </section>        

@@ -1,10 +1,21 @@
 import { Link } from "react-router-dom"
-import { categories, stores } from "../data/Dummy"
+import { useEffect, useState } from "react"
+import { categories, type Store } from "../data/Dummy"
+import { fetchStores } from "../api/stores"
 import "../css/pages/Main.css"
 
+const AREA = "동성로" // 임시: 위치 기능을 붙이기 전까지 고정
 
 function Main() {
 
+    // 이번 주 TOP 8 (지역 랭킹순)
+    const [stores, setStores] = useState<Store[]>([])
+
+    useEffect(() => {
+        fetchStores({ area: AREA, sort: "rank" })
+            .then((result) => setStores(result.stores))
+            .catch(() => setStores([]))
+    }, [])
     return(
         <>
            <section className="main-category">

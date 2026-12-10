@@ -132,6 +132,8 @@ reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT r.id, r.rating, r.content, r.created_at, r.updated_at,
             s.id AS store_id, s.name AS store_name, s.category, s.sub_category,
+            (SELECT sp.photo_id FROM store_photos sp
+              WHERE sp.store_id = s.id ORDER BY sp.sort_order LIMIT 1) AS store_photo_id,
             (SELECT GROUP_CONCAT(rp.photo_id ORDER BY rp.sort_order)
                FROM review_photos rp WHERE rp.review_id = r.id) AS photo_ids
        FROM reviews r

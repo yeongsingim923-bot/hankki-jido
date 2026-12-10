@@ -1,11 +1,41 @@
-
-import { Link } from "react-router-dom"
+import { Link, useOutletContext } from "react-router-dom"
+import { useEffect, useState } from "react"
 import "../../css/pages/mypages/MyReview.css"
-import { myReviews, stores } from "../../data/Dummy"
+import { fetchMyReviews, removeReview, type MyPageContext } from "../../api/mypage"
 import { getStars } from "../../utils/getStars"
+
+// 정렬 버튼 (화면 글자 · 서버에 보내는 값)
+const ORDERS = [
+    { label: "최신순", value: "latest" },
+    { label: "오래된 순", value: "oldest" },
+]
+
+type Item = Awaited<ReturnType<typeof fetchMyReviews>>[number]
 
 function MyReview() {
 
+    const { reloadSummary } = useOutletContext<MyPageContext>()
+
+    // 내 리뷰 (서버에서, 리뷰 + 가게 정보)
+    const [order, setOrder] = useState("latest")
+    const [items, setItems] = useState<Item[]>([])
+
+    useEffect(() => {
+        fetchMyReviews(order)
+            .then(setItems)
+            .catch(() => setItems([]))
+    }, [order])
+
+    // 삭제 버튼
+    async function remove(reviewId: string) {
+        if (!confirm("리뷰를 삭제할까요?")) return // 임시: 확인 팝업 디자인 붙이기 전까지
+        if (!(await removeReview(reviewId))) {
+            alert("삭제하지 못했어요")
+            return
+        }
+        setItems((prev) => prev.filter((item) => item.review.id !== reviewId))
+        reloadSummary()
+    }
     return(
         <div className="my-review">
             {/* 제목 + 정렬 */}
@@ -14,17 +44,23 @@ function MyReview() {
 
                 {/* 정렬: 선택된 버튼에 active 클래스 */}
                 <ul className="my-review-sort">
-                    <li><button type="button" className="active">최신순</button></li>
-                    <li><button type="button">오래된 순</button></li>
+                    {ORDERS.map((item) => (
+                        <li key={item.value}>
+                            <button
+                                type="button"
+                                className={order === item.value ? "active" : ""}
+                                onClick={() => setOrder(item.value)}
+                            >
+                                {item.label}
+                            </button>
+                        </li>
+                    ))}
                 </ul>
             </div>
 
             {/* 리뷰 목록 */}
             <ul className="my-review-list">
-                {myReviews.map((review) => {
-                    // 이 리뷰의 가게 찾기
-                    const store = stores.find((item) => item.id === review.storeId)
-                    if (!store) return null
+                {items.map(({ review, store }) => {
 
                     return(
                         <li key={review.id}>
@@ -61,7 +97,7 @@ function MyReview() {
 
                                 <div className="my-review-btns">
                                     <button type="button">수정</button>
-                                    <button type="button">삭제</button>
+                                    <button type="button" onClick={() => remove(review.id)}>삭제</button>
                                 </div>
                             </div>
                         </li>
