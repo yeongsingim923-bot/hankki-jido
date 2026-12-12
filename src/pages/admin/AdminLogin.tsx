@@ -1,10 +1,8 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
 import { adminLogin } from "./adminAuth"
 
 // 관리자 로그인 화면 (주소 /admin/login, 관리자만 쓰는 화면이라 간단하게)
 export default function AdminLogin() {
-  const navigate = useNavigate()
   const [id, setId] = useState("")
   const [password, setPassword] = useState("")
   const [message, setMessage] = useState("")

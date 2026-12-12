@@ -27,6 +27,8 @@ function ReviewWrite() {
     const [params] = useSearchParams()
     const editId = params.get("edit")
     const navigate = useNavigate()
+    // 로그인하고 돌아올 이 화면 주소 (지금 주소창을 읽으면, 이미 로그인 화면으로 옮긴 뒤에는 next가 두 번 겹쳐요)
+    const here = `/store/${storeId}/review${editId ? `?edit=${editId}` : ""}`
 
     const [store, setStore] = useState<Store | null>(null)
     const [phase, setPhase] = useState<"loading" | "ready" | "notFound" | "noReview" | "error">("loading")
@@ -49,7 +51,7 @@ function ReviewWrite() {
             .then(async (me) => {
                 if (!me) {
                     leaving.current = true
-                    navigate(loginPath(), { replace: true })
+                    navigate(loginPath(here), { replace: true })
                     return
                 }
                 const [detail, review] = await Promise.all([
@@ -152,7 +154,7 @@ function ReviewWrite() {
         }
         if (result.login) {
             leaving.current = true
-            navigate(loginPath())
+            navigate(loginPath(here))
             return
         }
         notify(result.message)
