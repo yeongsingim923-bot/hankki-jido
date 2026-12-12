@@ -40,7 +40,8 @@ app.use("/api/regions", regionsRouter);
 app.use("/api/mypage", mypageRouter);
 app.use("/api/photos", photosRouter);
 app.use("/api", reviewsRouter);
-app.use("/api/dev", devRouter);  // 개발용 임시 로그인 (배포 전에 지우기)
+// 개발용 임시 로그인: 배포 서버(NODE_ENV=production)에서는 켜지 않아요 (내 PC 개발 · scripts/apiTest.ts에서만)
+if (process.env.NODE_ENV !== "production") app.use("/api/dev", devRouter);
 // 사진 올리기 오류(너무 큼 · 너무 많음)를 서버 오류(500) 대신 알아보기 쉬운 문구로 (주소 연결들보다 아래에 두기)
 app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (err instanceof multer.MulterError) {
