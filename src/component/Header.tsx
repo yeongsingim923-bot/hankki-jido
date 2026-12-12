@@ -1,7 +1,7 @@
 import { Link, matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { useEffect, useRef, useState } from "react"
 import "../css/component/Header.css"
-import { AUTH_EVENT, authChanged, fetchMe, needsLogin, type Me } from "../api/auth"
+import { AUTH_EVENT, authChanged, fetchMe, loginPath, needsLogin, type Me } from "../api/auth"
 import { logout } from "../api/mypage"
 import { ask, notify } from "./Popups"
 import SearchPanel from "./SearchPanel"
@@ -91,7 +91,11 @@ function Header() {
                             </button>
                         )}
 
-                        <Link to="/mypage" aria-label="마이페이지">
+                        {/* 사람: 로그인 후 = 마이페이지 · 로그인 전 = 로그인 화면 (로그인하면 보던 화면으로 돌아와요) */}
+                        <Link
+                            to={me !== null ? "/mypage" : pathname === "/login" ? pathname + window.location.search : loginPath(pathname + window.location.search)}
+                            aria-label={me === null ? "로그인" : "마이페이지"}
+                        >
                             <img src="/icon/userIcon.png" alt="" />
                         </Link>
                     </nav>
