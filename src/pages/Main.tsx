@@ -6,6 +6,8 @@ import "../css/pages/Main.css"
 import { StoreImage } from "../component/GoogleStore"
 import LocationPopup from "../component/LocationPopup"
 import StateView from "../component/StateView"
+import { ask, notify } from "../component/Popups"
+import { changeArea, locateArea, markLocationAsked, shouldAskLocation } from "../api/regions"
 
 function Main() {
 
@@ -29,6 +31,29 @@ function Main() {
             })
             .catch(() => setPhase("error"))
     }, [areaVersion, retry])
+
+    // 처음 들어온 사람에게 위치 권한 묻기 (한 번만) → 허용하면 내 동네 TOP 8
+    useEffect(() => {
+        let alive = true
+        shouldAskLocation().then(async (should) => {
+            if (!should || !alive) return
+            markLocationAsked()
+            const ok = await ask({
+                title: "내 주변 맛집을 볼까요?",
+                message: "위치를 허용하면 지금 있는 동네의\n맛집 랭킹을 보여 드려요",
+                ok: "위치 허용하기",
+                cancel: "나중에",
+            })
+            if (!ok) return
+            const area = await locateArea()
+            if (area === "denied") return notify("위치 권한이 꺼져 있어요. 위치 변경에서 동네를 골라 주세요")
+            if (!area) return notify("현재 위치를 찾지 못했어요")
+            await changeArea(area)
+            notify(`위치를 ${shortArea(area.name)}에 맞췄어요`)
+            setAreaVersion((v) => v + 1)
+        })
+        return () => { alive = false }
+    }, [])
     return(
         <>
            <section className="main-category">

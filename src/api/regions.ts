@@ -103,3 +103,28 @@ export async function areaNear(lat: number, lng: number): Promise<Area> {
   const data: Area = await res.json()
   return { code: data.code, name: data.name, lat, lng }
 }
+
+// 처음 들어온 사람에게 한 번만: "내 주변 맛집을 볼까요?" → 허용하면 브라우저 위치 권한 창 → 그 동네로 설정
+//   이미 지역을 골랐거나, 한 번 물어봤거나, 브라우저에서 위치를 막아 둔 경우는 묻지 않아요
+const ASKED_KEY = "hankki.locationAsked"
+
+export async function shouldAskLocation() {
+  if (getArea() || localStorage.getItem(ASKED_KEY) || !navigator.geolocation) return false
+  const state = await navigator.permissions?.query({ name: "geolocation" }).then((p) => p.state).catch(() => null)
+  return state !== "denied"
+}
+
+export function markLocationAsked() {
+  localStorage.setItem(ASKED_KEY, "1")
+}
+
+// 브라우저 위치 → 그 자리의 동 (권한 거절이면 "denied")
+export function locateArea(): Promise<Area | "denied" | null> {
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => areaNear(position.coords.latitude, position.coords.longitude).then(resolve, () => resolve(null)),
+      (error) => resolve(error.code === error.PERMISSION_DENIED ? "denied" : null),
+      { timeout: 10000 }
+    )
+  })
+}
