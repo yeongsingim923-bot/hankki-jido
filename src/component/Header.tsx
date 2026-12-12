@@ -112,6 +112,7 @@ function Header() {
                             <input
                                 type="search"
                                 placeholder="가게 이름, 메뉴, 지역으로 검색"
+                                aria-label="가게 · 메뉴 검색"
                                 value={keyword}
                                 onChange={(e) => setKeyword(e.target.value)}
                                 onFocus={openPanel}
