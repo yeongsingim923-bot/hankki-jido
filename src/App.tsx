@@ -1,30 +1,34 @@
+import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes } from "react-router-dom"
 import Layout from "./layout/Layout"
 import Main from "./pages/Main"
-import MyPageLayout from "./layout/MyPageLayout"
 import StoreList from "./pages/StoreList"
 import Search from "./pages/Search"
 import StoreDetail from "./pages/StoreDetail"
-import ReviewWrite from "./pages/ReviewWrite"
-import MyLikes from "./pages/mypages/MyLikes"
-import MyReview from "./pages/mypages/MyReview"
-import MyRecent from "./pages/mypages/MyRecent"
-import Login from "./pages/Login"
-import MyEdit from "./pages/mypages/MyEdit"
 import NotFound from "./pages/NotFound"
 import { PopupHost } from "./component/Popups"
 import WelcomePopup from "./component/WelcomePopup"
 
 {/*관리자용 */}
-import AdminStoreList from "./pages/admin/AdminStoreList"
-import AdminStoreForm from "./pages/admin/AdminStoreForm"
-import AdminLogin from "./pages/admin/AdminLogin"
-import RequireAdmin from "./pages/admin/RequireAdmin"
+
+// 처음 화면(메인 · 목록 · 검색 · 상세)에 필요 없는 화면은 들어갈 때 따로 받아요 (첫 화면 JS 줄이기 · Lighthouse 성능)
+const ReviewWrite = lazy(() => import("./pages/ReviewWrite"))
+const Login = lazy(() => import("./pages/Login"))
+const MyPageLayout = lazy(() => import("./layout/MyPageLayout"))
+const MyLikes = lazy(() => import("./pages/mypages/MyLikes"))
+const MyReview = lazy(() => import("./pages/mypages/MyReview"))
+const MyRecent = lazy(() => import("./pages/mypages/MyRecent"))
+const MyEdit = lazy(() => import("./pages/mypages/MyEdit"))
+const AdminStoreList = lazy(() => import("./pages/admin/AdminStoreList"))
+const AdminStoreForm = lazy(() => import("./pages/admin/AdminStoreForm"))
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"))
+const RequireAdmin = lazy(() => import("./pages/admin/RequireAdmin"))
 
 function App() {  
 
     return (
         <>
+            <Suspense fallback={null}>
             <Routes>
                 <Route element={<Layout />}>
                     <Route path="/" element={<Main />} />
@@ -52,6 +56,7 @@ function App() {
                 <Route path="/admin/stores/new" element={<RequireAdmin><AdminStoreForm /></RequireAdmin>} />
                 <Route path="/admin/stores/:storeId" element={<RequireAdmin><AdminStoreForm /></RequireAdmin>} />
             </Routes>
+            </Suspense>
 
             {/* 공통 확인 팝업 · 토스트 */}
             <PopupHost />
