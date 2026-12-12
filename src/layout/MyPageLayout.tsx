@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom"
+import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom"
+import { loginPath } from "../api/auth"
 import { useEffect, useState } from "react"
 import { fetchSummary, LoginRequired, type MyPageContext } from "../api/mypage"
 import "../css/layout/MyPageLayout.css"
@@ -27,7 +28,7 @@ function MyPageLayout() {
         loadSummary()
     }, [])
 
-    if (needLogin) return <p style={{ padding: 40, textAlign: "center" }}>로그인이 필요해요</p> // 임시: 로그인 안내 화면 붙이기 전까지
+    if (needLogin) return <Navigate to={loginPath()} replace /> // 로그인 화면으로 (로그인하면 이 화면으로 돌아와요)
     if (!summary) return null // 불러오는 중
 
     const { user, likeCount } = summary

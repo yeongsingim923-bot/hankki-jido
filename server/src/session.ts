@@ -7,6 +7,8 @@ declare module "express-session" {
   interface SessionData {
     memberId: number;
     isAdmin: boolean;
+    kakaoState: string; // 카카오 로그인 중에만: 1회용 확인 값
+    loginNext: string;  // 카카오 로그인 중에만: 로그인 뒤 돌아갈 화면 주소
   }
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams } from "react-router-dom"
+import { askLogin } from "../api/auth"
 import "../css/pages/StoreDetail.css"
 import { statusText, type Store } from "../data/Dummy"
 import { getStars } from "../utils/getStars"
@@ -21,6 +22,7 @@ function StoreDetail() {
 
     // 주소에서 가게 번호 꺼내기 (/store/3 → "3")
     const { storeId = "" } = useParams()
+    const navigate = useNavigate()
 
     // 서버에서 받은 가게 · 상세 정보
     const [store, setStore] = useState<Store | null>(null)
@@ -70,7 +72,8 @@ function StoreDetail() {
         if (!store) return
         const result = await setFavorite(store.id, !store.liked)
         if (result === "ok") loadStore()
-        else alert(result === "login" ? "로그인이 필요해요" : "찜하지 못했어요") // 임시: 로그인 안내 팝업 붙이기 전까지
+        else if (result === "login") askLogin(navigate)
+        else alert("찜하지 못했어요") // 임시: 안내 팝업 디자인 붙이기 전까지
     }
 
     // 공유 버튼: 휴대폰 등 공유 창이 있으면 띄우고, 없으면 주소 복사

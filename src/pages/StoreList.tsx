@@ -1,4 +1,5 @@
-import { Link, NavLink, useParams } from "react-router-dom"
+import { Link, NavLink, useNavigate, useParams } from "react-router-dom"
+import { askLogin } from "../api/auth"
 import "../css/pages/StoreList.css"
 import { categories, type Store } from "../data/Dummy"
 import { StoreImage, StoreStatusBadge } from "../component/GoogleStore"
@@ -20,6 +21,7 @@ const SORTS = [
 
 function StoreList() {
     const { category = "all" } = useParams()
+    const navigate = useNavigate()
 
     const current = categories.find((item) => item.id === category)
     const title = current ? current.name : "전체"
@@ -95,7 +97,8 @@ function StoreList() {
         const result = await setFavorite(id, next)
         if (result !== "ok") {
             change(!next)
-            alert(result === "login" ? "로그인이 필요해요" : "찜하지 못했어요") // 임시: 로그인 안내 팝업 붙이기 전까지
+            if (result === "login") askLogin(navigate)
+            else alert("찜하지 못했어요") // 임시: 안내 팝업 디자인 붙이기 전까지
         }
     }
     return(

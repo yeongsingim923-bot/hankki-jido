@@ -6,6 +6,7 @@ import { upload, savePhoto } from "../utils/photos";
 import { DEFAULT_ADONG_CD, getRegionName, getRegionStores, isAdongCd, StoreApiError } from "../utils/storeApi";
 import { isWeeklyRegion, saveRegion } from "../utils/storeStats";
 import { resolveArea } from "../utils/storeRows";
+import { unlinkKakao } from "../utils/kakao";
 
 // 마이페이지 · 회원정보 (모두 로그인 필요)
 export const mypageRouter = Router();
@@ -108,6 +109,7 @@ mypageRouter.patch("/nickname", async (req, res) => {
 //   검색 기록은 지우지 않고 회원 번호만 비워요 (인기 검색어 집계 유지)
 mypageRouter.delete("/", async (req, res) => {
   const memberId = req.session.memberId!;
+  const [who] = await db.query<RowDataPacket[]>("SELECT social_type, social_id FROM members WHERE id = ?", [memberId]);
   const conn = await db.getConnection(); // 중간에 실패하면 전부 되돌리려고 하나의 연결로 묶어요
   try {
     await conn.beginTransaction();
@@ -138,6 +140,11 @@ mypageRouter.delete("/", async (req, res) => {
     throw err;
   } finally {
     conn.release();
+  }
+
+  // 카카오와 연결 끊기 (다음에 로그인하면 동의 화면부터 새로). 실패해도 탈퇴는 끝난 상태라 기록만 남겨요
+  if (who[0]?.social_type === "kakao") {
+    await unlinkKakao(who[0].social_id).catch((err) => console.error("카카오 연결 끊기 실패", memberId, err));
   }
 
   req.session.destroy(() => {
