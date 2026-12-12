@@ -1,7 +1,7 @@
 import { Link, matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { useEffect, useRef, useState } from "react"
 import "../css/component/Header.css"
-import { AUTH_EVENT, authChanged, fetchMe, loginPath, needsLogin, type Me } from "../api/auth"
+import { AUTH_EVENT, authChanged, fetchMe, needsLogin, type Me } from "../api/auth"
 import { logout } from "../api/mypage"
 import { ask, notify } from "./Popups"
 import SearchPanel from "./SearchPanel"
@@ -84,12 +84,7 @@ function Header() {
                     </h1>                
 
                     <nav className="header-menu">
-                        {/* 하트: 로그인 전 = 로그인하러 가기 · 로그인 후 = 빨간 하트, 누르면 로그아웃 (예전 노션 기록대로) */}
-                        {me === null && pathname !== "/login" && (
-                            <Link to={loginPath(pathname + window.location.search)} className="header-auth" aria-label="로그인">
-                                <img src="/icon/heartIcon.png" alt="" />
-                            </Link>
-                        )}
+                        {/* 하트: 로그인 전엔 안 보여요 · 로그인 후 = 빨간 하트, 누르면 로그아웃 (예전 노션 기록대로) */}
                         {me && (
                             <button type="button" className="header-auth" aria-label="로그아웃" title="로그아웃" onClick={onLogout}>
                                 <img src="/icon/likeOnIcon.png" alt="" />
