@@ -4,6 +4,9 @@
 //   · 가게 하나: 상가업소번호로 조회
 //   같은 지역을 계속 부르지 않도록 서버 메모리에 잠깐 기억해 둬요 (하루 호출 한도: 개발 계정 10,000번)
 
+import type { RowDataPacket } from "mysql2";
+import { db } from "../db";
+
 const BASE = "https://apis.data.go.kr/B553077/api/open/sdsc2";
 const PAGE_SIZE = 1000;
 const REGION_TTL = 6 * 60 * 60 * 1000; // 지역 목록 기억 시간: 6시간
@@ -161,8 +164,49 @@ export function getRegionStores(adongCd: string): Promise<ApiStore[]> {
       stores.push(store);
       storeCache.set(store.id, { at: Date.now(), value: Promise.resolve(store) });
     }
-    return stores;
+    return dedupeStores(stores);
   });
+}
+
+// 같은 가게 중복 정리
+//   상권정보에는 같은 가게가 다른 번호로 여러 번 들어 있기도 해요 (예: 맥도날드 3줄)
+//   이름(띄어쓰기 · 대소문자 무시) + 주소가 같으면 하나만 남겨요. 남길 가게 고르는 순서:
+//   ① 우리 데이터(리뷰 · 찜 · 사진 · 메뉴 등)가 있는 가게 → ② 구글 장소를 찾은 가게 → ③ 번호가 작은 가게
+async function dedupeStores(stores: ApiStore[]): Promise<ApiStore[]> {
+  const keyOf = (s: ApiStore) => `${s.name.replace(/\s+/g, "").toLowerCase()}|${s.address.replace(/\s+/g, "")}`;
+  const groups = new Map<string, ApiStore[]>();
+  for (const store of stores) {
+    const key = keyOf(store);
+    groups.set(key, [...(groups.get(key) ?? []), store]);
+  }
+  const dupIds = [...groups.values()].filter((g) => g.length > 1).flat().map((s) => s.id);
+  if (dupIds.length === 0) return stores;
+
+  // 중복된 가게들에 붙은 우리 데이터 수 · 구글 장소 여부
+  const ours = new Map<string, number>();
+  for (const table of ["reviews", "favorites", "store_photos", "menus", "recent_views"]) {
+    const [rows] = await db.query<RowDataPacket[]>(
+      `SELECT store_id, COUNT(*) AS n FROM ${table} WHERE store_id IN (?) GROUP BY store_id`,
+      [dupIds]
+    );
+    for (const r of rows) ours.set(String(r.store_id), (ours.get(String(r.store_id)) ?? 0) + Number(r.n));
+  }
+  const [found] = await db.query<RowDataPacket[]>(
+    "SELECT store_id FROM google_places WHERE store_id IN (?) AND place_id <> ''",
+    [dupIds]
+  );
+  const google = new Set(found.map((r) => String(r.store_id)));
+
+  const better = (a: ApiStore, b: ApiStore) => {
+    const ao = ours.get(a.id) ?? 0;
+    const bo = ours.get(b.id) ?? 0;
+    if (ao !== bo) return ao > bo;
+    if (google.has(a.id) !== google.has(b.id)) return google.has(a.id);
+    return a.id < b.id;
+  };
+  const keep = new Set<string>();
+  for (const group of groups.values()) keep.add(group.reduce((best, s) => (better(s, best) ? s : best)).id);
+  return stores.filter((s) => keep.has(s.id));
 }
 
 // 가게 하나 (없거나 음식점이 아니면 null)
