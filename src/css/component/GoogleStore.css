@@ -1,0 +1,49 @@
+/* 구글 사진 · 영업 상태 (B 추가) */
+
+/* 사진 틀: 원래 img에 있던 크기 클래스를 이 틀이 받아요 */
+.g-photo {
+    position: relative;
+    display: block;
+    overflow: hidden;
+}
+
+.g-photo > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 구글 사진 출처 (구글 약관: 올린 사람 · Google Maps 표시) */
+.g-credit {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    max-width: 100%;
+    padding: 2px 6px;
+    background: rgba(0, 0, 0, 0.5);
+    color: #fff;
+    font-size: 10px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.g-credit a {
+    color: inherit;
+}
+
+/* 구글용 영업 상태 배지 (색은 "영업 종료"와 같게) */
+.status-permanent,
+.status-temporary,
+.status-unknown,
+.status-checking {
+    background: var(--status-closed-bg);
+    color: var(--status-closed-text);
+}
+
+/* 상세: 작은 사진에도 출처를 올리기 위해 */
+.detail .detail-photo-list li {
+    position: relative;
+}

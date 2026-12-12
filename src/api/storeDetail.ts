@@ -38,7 +38,7 @@ export async function fetchStoreDetail(id: string) {
     rating: Number(row.avg_rating ?? 0),
     reviewCount: row.review_count,
     image: photoUrl(photoIds[0] ?? null),
-    status: (row.businessStatus as StoreStatus | null) ?? "closed", // 영업시간이 없으면 임시로 "영업 종료"
+    status: (row.businessStatus as StoreStatus | null) ?? "checking", // 우리 영업시간이 없으면 구글 영업시간으로
     area: row.area ?? "",
     food: row.sub_category ?? "",
     review: "",
@@ -50,10 +50,10 @@ export async function fetchStoreDetail(id: string) {
     ranking: row.rank_in_category && row.area ? `${row.area} ${row.category} 랭킹 ${row.rank_in_category}위` : "",
     likeCount: shortCount(row.favorite_count),
     photoCount: photoIds.length,
-    photos: photoIds.length ? photoIds.map((photoId) => photoUrl(photoId)) : [photoUrl(null)],
+    photos: photoIds.length ? photoIds.map((photoId) => photoUrl(photoId)) : [category?.image ?? photoUrl(null)], // 사진이 없으면 카테고리 그림
     hours: hours ? `${hours.open} - ${hours.close}` : "정보 없음",
-    breakTime: hours?.breakStart ? `${hours.breakStart} - ${hours.breakEnd}` : "없음",
-    holiday: hours?.closedDays.length ? `매주 ${hours.closedDays.join(" · ")}요일` : "연중무휴",
+    breakTime: !hours ? "정보 없음" : hours.breakStart ? `${hours.breakStart} - ${hours.breakEnd}` : "없음",
+    holiday: !hours ? "정보 없음" : hours.closedDays.length ? `매주 ${hours.closedDays.join(" · ")}요일` : "연중무휴",
     phone: row.phone ?? "",
     parking: row.parking_info ?? "정보 없음",
     waiting: row.waiting_info ?? "정보 없음",
@@ -74,5 +74,6 @@ export async function fetchStoreDetail(id: string) {
     reviews: [], // 리뷰는 따로 불러와요 (api/reviews.ts)
   }
 
-  return { store, detail, lat: Number(row.lat), lng: Number(row.lng) }
+  // hasOwnPhotos · hasOwnHours: 우리 사진 · 영업시간이 있는지 (없으면 화면에서 구글 것을 불러와요)
+  return { store, detail, lat: Number(row.lat), lng: Number(row.lng), hasOwnPhotos: photoIds.length > 0, hasOwnHours: !!hours }
 }

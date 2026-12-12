@@ -2,7 +2,7 @@ import { Link, useOutletContext } from "react-router-dom"
 import { useEffect, useState } from "react"
 import "../../css/pages/mypages/MyLikes.css"
 import "../../css/pages/mypages/MyRecent.css"
-import { statusText } from "../../data/Dummy"
+import { StoreImage, StoreStatusBadge } from "../../component/GoogleStore"
 import { fetchRecent, removeRecent, type MyPageContext, type StoreWithPos } from "../../api/mypage"
 import DirectionsPopup from "../../component/DirectionsPopup"
 import { setFavorite } from "../../api/favorites"
@@ -77,7 +77,7 @@ function MyRecent() {
                         {/* 사진 + X 버튼 */}
                         <div className="my-recent-img">
                             <Link to={`/store/${store.id}`}>
-                                <img src={store.image} alt="" className="my-likes-img" />
+                                <StoreImage store={store} className="my-likes-img" />
                             </Link>
 
                             <button type="button" className="my-recent-remove" aria-label={`${store.name} 최근 본 목록에서 삭제`} onClick={() => remove(store.id)}>
@@ -88,9 +88,7 @@ function MyRecent() {
                         <Link to={`/store/${store.id}`}>
                             <div className="my-likes-name">
                                 <strong>{store.name}</strong>
-                                <span className={`status status-${store.status}`}>
-                                    {statusText[store.status]}
-                                </span>
+                                <StoreStatusBadge store={store} />
                             </div>
 
                             <p className="my-likes-rating">

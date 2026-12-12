@@ -19,7 +19,8 @@ export const categories:Category[] = [
 
 /* 가게 */
 
-export type StoreStatus = "open" | "break" | "soon" | "closed"
+// permanent(폐업) · temporary(임시 휴업) · unknown(정보 없음) · checking(확인 중)은 구글 영업시간용 (B 추가)
+export type StoreStatus = "open" | "break" | "soon" | "closed" | "permanent" | "temporary" | "unknown" | "checking"
 
 export type Store = {
     id: string
@@ -58,6 +59,10 @@ export const statusText: Record<StoreStatus, string> = {
     break: "브레이크 타임",
     soon: "30분 후 오픈",
     closed: "영업 종료",
+    permanent: "폐업",
+    temporary: "임시 휴업",
+    unknown: "정보 없음",
+    checking: "확인 중",
 }
 
 /* 사용자 */

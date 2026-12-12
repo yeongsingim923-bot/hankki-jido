@@ -3,6 +3,9 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db";
 import { requireLogin } from "../middlewares/requireLogin";
 import { upload, savePhoto } from "../utils/photos";
+import { getRegionStores, StoreApiError } from "../utils/storeApi";
+import { ensureStats } from "../utils/storeStats";
+import { resolveArea } from "../utils/storeRows";
 
 // 리뷰 (별점 하나 1~5 + 내용, 날짜는 작성일 기준)
 // 주소가 /api/stores/... 와 /api/reviews/... 두 가지라서 index.ts에서 "/api"에 연결해요
@@ -37,11 +40,11 @@ function readReview(body: any) {
   return { rating, content };
 }
 
-// ① 가게의 리뷰 목록: GET /api/stores/1/reviews?sort=latest&page=1
+// ① 가게의 리뷰 목록: GET /api/stores/MA0101.../reviews?sort=latest&page=1
 //   sort: latest(최신순, 기본) · high(높은 별점 순) · low(낮은 별점 순)
 //   별점이 같으면 최신순 (임시)
 reviewsRouter.get("/stores/:storeId/reviews", async (req, res) => {
-  const storeId = Number(req.params.storeId);
+  const storeId = req.params.storeId;
   const sort = typeof req.query.sort === "string" ? req.query.sort : "latest";
   const orders: Record<string, string> = {
     latest: "r.created_at DESC, r.id DESC",
@@ -54,14 +57,10 @@ reviewsRouter.get("/stores/:storeId/reviews", async (req, res) => {
   }
   const page = Math.max(1, Number(req.query.page) || 1);
 
-  const [found] = await db.query<RowDataPacket[]>(
-    "SELECT review_count FROM stores WHERE id = ?",
-    [storeId]
-  );
-  if (!found[0]) {
-    res.status(404).json({ message: "가게를 찾을 수 없어요" });
-    return;
-  }
+  // 리뷰가 없는 가게도 있어서 가게가 있는지는 따로 묻지 않고, 리뷰가 없으면 빈 목록이에요
+  const [[count]] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS total FROM reviews WHERE store_id = ?", [
+    storeId,
+  ]);
 
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT r.id, r.rating, r.content, r.created_at, r.updated_at,
@@ -79,25 +78,35 @@ reviewsRouter.get("/stores/:storeId/reviews", async (req, res) => {
 
   res.json({
     page,
-    total: found[0].review_count,
+    total: Number(count.total),
     items: rows.map(({ photo_ids, ...review }) => ({ ...review, photoIds: toIds(photo_ids) })),
   });
 });
 
-// ② 리뷰 쓰기: POST /api/stores/1/reviews   (로그인 필요)
+// ② 리뷰 쓰기: POST /api/stores/MA0101.../reviews   (로그인 필요)
 //   사진 없이: JSON { rating, content }
 //   사진 같이: form-data (rating, content, photos 최대 5장)
 //   가게의 리뷰 수는 바로 +1, 평균 별점 · 별점 현황은 주 1회 계산
 reviewsRouter.post("/stores/:storeId/reviews", requireLogin, upload.array("photos", MAX_PHOTOS), async (req, res) => {
-  const storeId = Number(req.params.storeId);
+  const storeId = String(req.params.storeId);
   const review = readReview(req.body);
   if ("error" in review) {
     res.status(400).json({ message: review.error });
     return;
   }
 
-  const [found] = await db.query<RowDataPacket[]>("SELECT id FROM stores WHERE id = ?", [storeId]);
-  if (!found[0]) {
+  // 가게가 있는지 상권정보 API로 확인하고, 처음 리뷰면 가게 숫자 줄(지역 · 카테고리 포함)을 만들어요
+  let store;
+  try {
+    store = await ensureStats(storeId);
+  } catch (err) {
+    if (err instanceof StoreApiError) {
+      res.status(502).json({ message: "가게 정보를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요" });
+      return;
+    }
+    throw err;
+  }
+  if (!store) {
     res.status(404).json({ message: "가게를 찾을 수 없어요" });
     return;
   }
@@ -106,7 +115,7 @@ reviewsRouter.post("/stores/:storeId/reviews", requireLogin, upload.array("photo
     "INSERT INTO reviews (member_id, store_id, rating, content) VALUES (?, ?, ?, ?)",
     [req.session.memberId!, storeId, review.rating, review.content]
   );
-  await db.query("UPDATE stores SET review_count = review_count + 1 WHERE id = ?", [storeId]);
+  await db.query("UPDATE store_stats SET review_count = review_count + 1 WHERE store_id = ?", [storeId]);
 
   const files = (req.files as Express.Multer.File[]) ?? [];
   await saveReviewPhotos(result.insertId, files, 0);
@@ -114,8 +123,9 @@ reviewsRouter.post("/stores/:storeId/reviews", requireLogin, upload.array("photo
   res.status(201).json({ id: result.insertId, photoCount: files.length }); // 등록 팝업의 "사진 n장"
 });
 
-// ③ 내 리뷰 목록: GET /api/reviews/mine?order=latest&page=1  (로그인 필요)
+// ③ 내 리뷰 목록: GET /api/reviews/mine?order=latest&page=1&area=27110565  (로그인 필요)
 //   order: latest(최신순, 기본) · oldest(오래된 순)
+//   지금 고른 지역(area, 없으면 기본 지역)의 가게에 쓴 리뷰만 보여 줘요 (가게 이름은 상권정보 API에서)
 reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
   const order = typeof req.query.order === "string" ? req.query.order : "latest";
   if (!["latest", "oldest"].includes(order)) {
@@ -125,29 +135,44 @@ reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const memberId = req.session.memberId!;
 
-  const [[count]] = await db.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS total FROM reviews WHERE member_id = ?",
-    [memberId]
-  );
+  let regionStores;
+  try {
+    regionStores = await getRegionStores(await resolveArea(req));
+  } catch (err) {
+    if (err instanceof StoreApiError) {
+      res.status(502).json({ message: "가게 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" });
+      return;
+    }
+    throw err;
+  }
+  const storeOf = new Map(regionStores.map((s) => [s.id, s]));
+
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT r.id, r.rating, r.content, r.created_at, r.updated_at,
-            s.id AS store_id, s.name AS store_name, s.category, s.sub_category,
+    `SELECT r.id, r.rating, r.content, r.created_at, r.updated_at, r.store_id,
             (SELECT sp.photo_id FROM store_photos sp
-              WHERE sp.store_id = s.id ORDER BY sp.sort_order LIMIT 1) AS store_photo_id,
+              WHERE sp.store_id = r.store_id ORDER BY sp.sort_order LIMIT 1) AS store_photo_id,
             (SELECT GROUP_CONCAT(rp.photo_id ORDER BY rp.sort_order)
                FROM review_photos rp WHERE rp.review_id = r.id) AS photo_ids
        FROM reviews r
-       JOIN stores s ON s.id = r.store_id
       WHERE r.member_id = ?
-      ORDER BY r.created_at ${order === "oldest" ? "ASC" : "DESC"}, r.id
-      LIMIT ? OFFSET ?`,
-    [memberId, SIZE, (page - 1) * SIZE]
+      ORDER BY r.created_at ${order === "oldest" ? "ASC" : "DESC"}, r.id`,
+    [memberId]
   );
+  const mine = rows.filter((r) => storeOf.has(String(r.store_id)));
 
   res.json({
     page,
-    total: count.total,
-    items: rows.map(({ photo_ids, ...review }) => ({ ...review, photoIds: toIds(photo_ids) })),
+    total: mine.length,
+    items: mine.slice((page - 1) * SIZE, page * SIZE).map(({ photo_ids, ...review }) => {
+      const store = storeOf.get(String(review.store_id))!;
+      return {
+        ...review,
+        store_name: store.name,
+        category: store.category,
+        sub_category: store.sub_category,
+        photoIds: toIds(photo_ids),
+      };
+    }),
   });
 });
 
@@ -215,7 +240,7 @@ reviewsRouter.delete("/reviews/:id", requireLogin, async (req, res) => {
   await db.query("DELETE FROM photos WHERE id IN (SELECT photo_id FROM review_photos WHERE review_id = ?)", [id]);
   await db.query("DELETE FROM reviews WHERE id = ?", [id]);
   await db.query(
-    "UPDATE stores SET review_count = GREATEST(review_count - 1, 0) WHERE id = ?",
+    "UPDATE store_stats SET review_count = GREATEST(review_count - 1, 0) WHERE store_id = ?",
     [found[0].store_id]
   );
   res.json({ ok: true });

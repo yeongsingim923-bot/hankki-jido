@@ -13,7 +13,7 @@ USE `hankki-jido`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS search_logs, recent_locations, recent_views, favorites,
-  review_photos, reviews, menus, store_photos, stores, members,
+  review_photos, reviews, menus, store_photos, store_stats, google_places, stores, members,
   photo_chunks, photos;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -48,6 +48,7 @@ CREATE TABLE members (
   nickname          VARCHAR(10)  NOT NULL,          -- 한글·영문·숫자 2~10자
   email             VARCHAR(255) NULL,              -- 연결된 계정 표시용
   profile_photo_id  INT UNSIGNED NULL,
+  default_adong_cd  CHAR(8)      NULL,              -- 기본 지역 (행정동 코드) · 매주 월요일 랭킹 계산 대상
   created_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_social (social_type, social_id),
@@ -55,9 +56,45 @@ CREATE TABLE members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
--- 가게
+-- 가게 정보는 저장하지 않아요 (기술 의사결정 기록 014)
+-- 가게 이름 · 주소 · 좌표 · 카테고리는 상권정보 API에서 지역별로 받아오고,
+-- 아래 표들의 store_id는 상권정보 API의 상가업소번호(예: MA0101...)예요.
+--
+-- store_stats: 우리 서비스에서 생긴 가게별 숫자
+--   리뷰 수 · 찜 수: 즉시 반영
+--   평균 별점 · 별점 현황 · 랭킹: 기본 지역은 매주 월요일 0시에 저장, 그 밖의 지역은 열 때 계산
+--   adong_cd(행정동 코드) · category는 순위 계산에만 쓰고 화면에는 보내지 않아요
+-- ---------------------------------------------------------------------
+CREATE TABLE store_stats (
+  store_id          VARCHAR(20)  NOT NULL,
+  adong_cd          CHAR(8)      NOT NULL,
+  category          VARCHAR(20)  NOT NULL,
+  avg_rating        DECIMAL(2,1) NOT NULL DEFAULT 0.0,
+  rating_dist       JSON         NULL,             -- 별점별 개수 {"5":..,"4":..}
+  rank_in_category  INT UNSIGNED NULL,             -- 지역·카테고리 순위
+  rated_at          DATETIME     NULL,
+  review_count      INT UNSIGNED NOT NULL DEFAULT 0,
+  favorite_count    INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (store_id),
+  KEY idx_adong_category (adong_cd, category),
+  CONSTRAINT chk_stats_dist_json CHECK (rating_dist IS NULL OR JSON_VALID(rating_dist))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- google_places: 상권정보 가게 ↔ 구글 장소 ID 연결
+--   사진 · 영업시간 · 이름은 구글 약관상 저장 금지 → 열 때마다 받아요
+--   줄이 없으면 아직 안 찾은 가게, place_id = '' 이면 구글에서 못 찾은 가게
+-- ---------------------------------------------------------------------
+CREATE TABLE google_places (
+  store_id   VARCHAR(20)  NOT NULL,
+  place_id   VARCHAR(255) NOT NULL DEFAULT '',
+  found_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (store_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- (보류) 관리자 가게 등록용 표 · 지금 화면에서는 쓰지 않아요
 -- location: POINT(경도 위도) 순서 · 거리 계산은 ST_Distance_Sphere
--- 평균 별점 · 별점 현황 · 랭킹: 주 1회 갱신 / 리뷰 수 · 찜 수: 즉시 반영
 -- ---------------------------------------------------------------------
 CREATE TABLE stores (
   id                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -92,18 +129,17 @@ CREATE TABLE stores (
 
 CREATE TABLE store_photos (
   id          INT UNSIGNED      NOT NULL AUTO_INCREMENT,
-  store_id    INT UNSIGNED      NOT NULL,
+  store_id    VARCHAR(20)       NOT NULL,          -- 상가업소번호
   photo_id    INT UNSIGNED      NOT NULL,
   sort_order  SMALLINT UNSIGNED NOT NULL DEFAULT 0,   -- 0 = 대표 사진
   PRIMARY KEY (id),
   KEY idx_store (store_id, sort_order),
-  CONSTRAINT fk_sp_store FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE,
   CONSTRAINT fk_sp_photo FOREIGN KEY (photo_id) REFERENCES photos(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE menus (
   id           INT UNSIGNED      NOT NULL AUTO_INCREMENT,
-  store_id     INT UNSIGNED      NOT NULL,
+  store_id     VARCHAR(20)       NOT NULL,           -- 상가업소번호
   name         VARCHAR(100)      NOT NULL,
   price        INT UNSIGNED      NOT NULL,
   description  VARCHAR(255)      NULL,                -- 예: 고기 + 순대, 2인 기준
@@ -112,7 +148,6 @@ CREATE TABLE menus (
   sort_order   SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
   KEY idx_store (store_id, sort_order),
-  CONSTRAINT fk_menu_store FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE,
   CONSTRAINT fk_menu_photo FOREIGN KEY (photo_id) REFERENCES photos(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -122,7 +157,7 @@ CREATE TABLE menus (
 CREATE TABLE reviews (
   id          INT UNSIGNED     NOT NULL AUTO_INCREMENT,
   member_id   INT UNSIGNED     NOT NULL,
-  store_id    INT UNSIGNED     NOT NULL,
+  store_id    VARCHAR(20)      NOT NULL,              -- 상가업소번호
   rating      TINYINT UNSIGNED NOT NULL,
   content     VARCHAR(500)     NOT NULL,
   visited_at  DATE             NULL,                  -- 방문일 (선택 · 임시)
@@ -132,8 +167,7 @@ CREATE TABLE reviews (
   KEY idx_store_created (store_id, created_at),
   KEY idx_member (member_id, created_at),
   CONSTRAINT chk_rating CHECK (rating BETWEEN 1 AND 5),
-  CONSTRAINT fk_review_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE,
-  CONSTRAINT fk_review_store  FOREIGN KEY (store_id)  REFERENCES stores(id)  ON DELETE CASCADE
+  CONSTRAINT fk_review_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE review_photos (
@@ -152,22 +186,20 @@ CREATE TABLE review_photos (
 -- ---------------------------------------------------------------------
 CREATE TABLE favorites (
   member_id   INT UNSIGNED NOT NULL,
-  store_id    INT UNSIGNED NOT NULL,
+  store_id    VARCHAR(20)  NOT NULL,              -- 상가업소번호
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (member_id, store_id),
   KEY idx_store (store_id),
-  CONSTRAINT fk_fav_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE,
-  CONSTRAINT fk_fav_store  FOREIGN KEY (store_id)  REFERENCES stores(id)  ON DELETE CASCADE
+  CONSTRAINT fk_fav_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE recent_views (
   member_id   INT UNSIGNED NOT NULL,
-  store_id    INT UNSIGNED NOT NULL,
+  store_id    VARCHAR(20)  NOT NULL,              -- 상가업소번호
   viewed_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,  -- 다시 보면 시간만 갱신
   PRIMARY KEY (member_id, store_id),
   KEY idx_member_viewed (member_id, viewed_at),
-  CONSTRAINT fk_rv_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE,
-  CONSTRAINT fk_rv_store  FOREIGN KEY (store_id)  REFERENCES stores(id)  ON DELETE CASCADE
+  CONSTRAINT fk_rv_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE recent_locations (

@@ -1,13 +1,14 @@
 import { Link, NavLink, useParams } from "react-router-dom"
 import "../css/pages/StoreList.css"
-import { categories, statusText, type Store } from "../data/Dummy"
+import { categories, type Store } from "../data/Dummy"
+import { StoreImage, StoreStatusBadge } from "../component/GoogleStore"
 import { useEffect, useRef, useState } from "react"
-import { fetchStores } from "../api/stores"
+import { fetchStores, shortArea } from "../api/stores"
 import { setFavorite } from "../api/favorites"
 
 
-const AREA = "동성로" // 임시: 위치 기능을 붙이기 전까지 고정
-const HERE = { lat: "35.8693", lng: "128.5958" } // 임시: 거리순 기준 위치 (동성로 근처)
+// 지역은 서버가 정해요 (로그인 회원의 기본 지역, 없으면 성내1동)
+const HERE = { lat: "35.8693", lng: "128.5958" } // 임시: 거리순 기준 위치 (성내1동 · 동성로 근처), 위치 기능을 붙이기 전까지
 
 // 정렬 버튼 (화면 글자 · 서버에 보내는 값)
 const SORTS = [
@@ -25,6 +26,7 @@ function StoreList() {
     const [sort, setSort] = useState("rank")
     const [list, setList] = useState<Store[]>([])
     const [total, setTotal] = useState(0)
+    const [areaName, setAreaName] = useState("")
 
     
     // 무한 스크롤: 지금까지 불러온 페이지(20개씩), 불러오는 중인지, 목록 맨 아래 표시
@@ -36,7 +38,7 @@ function StoreList() {
     // page번째 20개 불러오기 (1페이지면 새로, 2페이지부터는 아래에 이어 붙이기)
     function load(nextPage: number) {
         const id = ++requestId.current
-        const params: Record<string, string> = { area: AREA, sort, ...HERE, page: String(nextPage) }
+        const params: Record<string, string> = { sort, ...HERE, page: String(nextPage) }
         if (current) params.category = current.name // 서버에는 "한식"처럼 한글로 보내요
         setLoading(true)
         fetchStores(params)
@@ -44,6 +46,7 @@ function StoreList() {
                 if (id !== requestId.current) return
                 setList((prev) => (nextPage === 1 ? result.stores : [...prev, ...result.stores]))
                 setTotal(result.total)
+                setAreaName(shortArea(result.region.name))
                 setPage(nextPage)
             })
             .catch(() => {
@@ -97,14 +100,14 @@ function StoreList() {
                 {/* 제목 */}
                 <div className="list-title">
                     <div className="list-title-text">
-                        <h2>동성로 · {title} 랭킹</h2>
+                        <h2>{areaName} · {title} 랭킹</h2>
                         <p>인증 리뷰 평점 × 리뷰 수 × 최근 3개월 방문 기준 · 매주 월요일 업데이트</p>
                     </div>
 
                     {/* 위치 변경 */}
                     <button type="button" className="location-btn">
                         <img src="/icon/map-pinIcon.png" alt="" />
-                        <span className="location-name">동성로</span>
+                        <span className="location-name">{areaName}</span>
                         <span className="location-text">위치 변경하기</span>
                     </button>
                 </div>                
@@ -151,14 +154,12 @@ function StoreList() {
 
                             {/* 가게 */}
                             <Link to={`/store/${store.id}`} className="list-store-link">
-                                <img src={store.image} alt="" className="list-store-img" />
+                                <StoreImage store={store} className="list-store-img" />
 
                                 <div className="list-store-info">
                                     <div className="list-store-name">
                                         <strong>{store.name}</strong>
-                                        <span className={`status status-${store.status}`}>
-                                            {statusText[store.status]}
-                                        </span>
+                                        <StoreStatusBadge store={store} />
                                     </div>
 
                                     <p className="list-store-rating">

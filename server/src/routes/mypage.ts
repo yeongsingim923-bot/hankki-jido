@@ -3,20 +3,21 @@ import type { RowDataPacket } from "mysql2";
 import { db } from "../db";
 import { requireLogin } from "../middlewares/requireLogin";
 import { upload, savePhoto } from "../utils/photos";
+import { DEFAULT_ADONG_CD, getRegionName, getRegionStores, isAdongCd, StoreApiError } from "../utils/storeApi";
+import { isWeeklyRegion, saveRegion } from "../utils/storeStats";
+import { resolveArea } from "../utils/storeRows";
 
 // 마이페이지 · 회원정보 (모두 로그인 필요)
 export const mypageRouter = Router();
 mypageRouter.use(requireLogin);
 
-// ① 마이페이지 요약: GET /api/mypage
+// ① 마이페이지 요약: GET /api/mypage?area=27110565
 //   닉네임 · 연결된 계정 + 리뷰 · 찜 · 최근 본 가게 개수를 한 번에
+//   개수는 지금 고른 지역(area, 없으면 기본 지역)의 가게만 세요 (목록 화면과 같은 기준)
 mypageRouter.get("/", async (req, res) => {
   const memberId = req.session.memberId!;
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT m.id, m.nickname, m.email, m.social_type, m.profile_photo_id,
-            (SELECT COUNT(*) FROM reviews      WHERE member_id = m.id) AS review_count,
-            (SELECT COUNT(*) FROM favorites    WHERE member_id = m.id) AS favorite_count,
-            (SELECT COUNT(*) FROM recent_views WHERE member_id = m.id) AS recent_view_count
+    `SELECT m.id, m.nickname, m.email, m.social_type, m.profile_photo_id, m.default_adong_cd
        FROM members m
       WHERE m.id = ?`,
     [memberId]
@@ -25,7 +26,68 @@ mypageRouter.get("/", async (req, res) => {
     res.status(404).json({ message: "회원을 찾을 수 없어요" });
     return;
   }
-  res.json(rows[0]);
+
+  const area = await resolveArea(req);
+  let ids: string[];
+  let areaName: string | null;
+  try {
+    const stores = await getRegionStores(area);
+    ids = stores.map((s) => s.id);
+    areaName = stores[0]?.area ?? null;
+  } catch (err) {
+    if (err instanceof StoreApiError) {
+      res.status(502).json({ message: "가게 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" });
+      return;
+    }
+    throw err;
+  }
+  const count = async (table: string) => {
+    if (ids.length === 0) return 0;
+    const [[r]] = await db.query<RowDataPacket[]>(
+      `SELECT COUNT(*) AS n FROM ${table} WHERE member_id = ? AND store_id IN (?)`,
+      [memberId, ids]
+    );
+    return Number(r.n);
+  };
+
+  const { default_adong_cd, ...member } = rows[0];
+  res.json({
+    ...member,
+    review_count: await count("reviews"),
+    favorite_count: await count("favorites"),
+    recent_view_count: await count("recent_views"),
+    area: { code: area, name: areaName },
+    default_area: default_adong_cd ?? DEFAULT_ADONG_CD,
+  });
+});
+
+// 기본 지역 바꾸기: PUT /api/mypage/area   { adongCd: "27110565" }
+//   기본 지역은 매주 월요일에 랭킹을 계산해서 일주일 동안 고정해요
+//   처음 기본 지역이 된 곳은 바로 한 번 계산해 둬요 (월요일까지 기다리지 않게)
+mypageRouter.put("/area", async (req, res) => {
+  const adongCd = req.body?.adongCd;
+  if (!isAdongCd(adongCd)) {
+    res.status(400).json({ message: "지역 코드를 확인해 주세요" });
+    return;
+  }
+  let name: string | null;
+  try {
+    name = await getRegionName(adongCd);
+  } catch (err) {
+    if (err instanceof StoreApiError) {
+      res.status(502).json({ message: "지역 정보를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요" });
+      return;
+    }
+    throw err;
+  }
+  if (!name) {
+    res.status(404).json({ message: "이 지역에는 가게 정보가 없어요" });
+    return;
+  }
+  const wasWeekly = await isWeeklyRegion(adongCd);
+  await db.query("UPDATE members SET default_adong_cd = ? WHERE id = ?", [adongCd, req.session.memberId!]);
+  if (!wasWeekly) await saveRegion(adongCd);
+  res.json({ ok: true, area: { code: adongCd, name } });
 });
 
 // ② 닉네임 변경: PATCH /api/mypage/nickname   { nickname }
@@ -50,15 +112,15 @@ mypageRouter.delete("/", async (req, res) => {
   try {
     await conn.beginTransaction();
     await conn.query(
-      `UPDATE stores s
+      `UPDATE store_stats s
          JOIN (SELECT store_id, COUNT(*) AS cnt FROM reviews WHERE member_id = ? GROUP BY store_id) r
-           ON r.store_id = s.id
+           ON r.store_id = s.store_id
           SET s.review_count = GREATEST(s.review_count - r.cnt, 0)`,
       [memberId]
     );
     await conn.query(
-      `UPDATE stores s
-         JOIN favorites f ON f.store_id = s.id AND f.member_id = ?
+      `UPDATE store_stats s
+         JOIN favorites f ON f.store_id = s.store_id AND f.member_id = ?
           SET s.favorite_count = GREATEST(s.favorite_count - 1, 0)`,
       [memberId]
     );

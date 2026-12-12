@@ -7,6 +7,8 @@ import { fetchStoreDetail, type StoreDetail as Detail } from "../api/storeDetail
 import { fetchReviews } from "../api/reviews"
 import { setFavorite } from "../api/favorites"
 import { kakaoMapLink } from "../utils/kakaoMap"
+import { fetchGoogle, googleStatus, type GoogleInfo } from "../api/google"
+import { PhotoCredit } from "../component/GoogleStore"
 
 // 리뷰 정렬 버튼 (화면 글자 · 서버에 보내는 값)
 const REVIEW_SORTS = [
@@ -26,6 +28,11 @@ function StoreDetail() {
     const [notFound, setNotFound] = useState(false)
     const [pos, setPos] = useState({ lat: 0, lng: 0 }) // 가게 좌표 (카카오맵 길찾기 링크용)
 
+    // 구글 사진 · 영업시간 (우리 사진 · 영업시간이 없을 때만, 저장하지 않고 열 때마다 받아요)
+    //   undefined = 불러오는 중, null = 구글 정보 없음
+    const [google, setGoogle] = useState<GoogleInfo | null | undefined>(undefined)
+    const [own, setOwn] = useState({ photos: true, hours: true })
+
     // 리뷰 (정렬이 바뀌면 다시 불러오기)
     const [reviewSort, setReviewSort] = useState("latest")
     const [reviewList, setReviewList] = useState<Detail["reviews"]>([])
@@ -40,11 +47,15 @@ function StoreDetail() {
                 setStore(result.store)
                 setDetail(result.detail)
                 setPos({ lat: result.lat, lng: result.lng })
+                setOwn({ photos: result.hasOwnPhotos, hours: result.hasOwnHours })
+                if (result.hasOwnPhotos && result.hasOwnHours) setGoogle(null)
+                else fetchGoogle(storeId, result.hasOwnPhotos ? 0 : 5, 800).then(setGoogle)
             })
             .catch(() => setNotFound(true))
     }
 
     useEffect(() => {
+        setGoogle(undefined)
         loadStore()
     }, [storeId])
 
@@ -87,6 +98,20 @@ function StoreDetail() {
 
     // 리뷰는 처음에 2개만
     const reviews = reviewOpen ? reviewList : reviewList.slice(0, 2)
+
+    // 사진: 우리 사진 → 구글 사진 → 카테고리 그림
+    const googlePhotos = !own.photos && google ? google.photos : []
+    const photos = googlePhotos.length ? googlePhotos.map((photo) => photo.url) : detail.photos
+    const photoCount = googlePhotos.length || detail.photoCount || 1
+    const credit = (index: number) => googlePhotos[index] && <PhotoCredit photo={googlePhotos[index]} link />
+
+    // 영업시간 · 상태: 우리 영업시간 → 구글 영업시간 → "정보 없음"
+    const googleHours = !own.hours && google ? google.hours : null
+    const loadingHours = !own.hours && google === undefined
+    const hours = googleHours?.today ?? (loadingHours ? "확인 중" : detail.hours)
+    const breakTime = googleHours?.breakTime ?? (loadingHours ? "확인 중" : detail.breakTime)
+    const holiday = googleHours?.holiday ?? (loadingHours ? "확인 중" : detail.holiday)
+    const status = store.status !== "checking" ? store.status : google === undefined ? "checking" : googleStatus(google)
     return(
         <section className="detail">
             <div className="inner">
@@ -94,17 +119,19 @@ function StoreDetail() {
                 {/* 사진 */}
                 <div className="detail-photos">
                     <div className="detail-photo-main">
-                        <img src={detail.photos[0]} alt={`${store.name} 외관`} />
-                        <span className="detail-photo-count">1 / {detail.photoCount}</span>
+                        <img src={photos[0]} alt={`${store.name} 외관`} />
+                        {credit(0)}
+                        <span className="detail-photo-count">1 / {photoCount}</span>
                     </div>
 
                     <ul className="detail-photo-list">
-                        {detail.photos.slice(1, 4).map((src) => (
-                            <li key={src}><img src={src} alt="" /></li>
+                        {photos.slice(1, 4).map((src, i) => (
+                            <li key={src}><img src={src} alt="" />{credit(i + 1)}</li>
                         ))}
                         <li>
                             <button type="button" className="detail-photo-more">
-                                <img src={detail.photos[4]} alt="" />
+                                <img src={photos[4]} alt="" />
+                                {credit(4)}
                                 <span>+ 사진 더 보기</span>
                             </button>
                         </li>
@@ -125,10 +152,10 @@ function StoreDetail() {
                 {/* 오른쪽 카드 (모바일: 이름 아래) */}
                 <aside className="detail-card">
                     <div className="detail-card-today">
-                        <span className={`status status-${store.status}`}>{statusText[store.status]}</span>
-                        <strong>오늘 {detail.hours}</strong>
+                        <span className={`status status-${status}`}>{statusText[status]}</span>
+                        <strong>오늘 {hours}</strong>
                     </div>
-                    <p className="detail-card-break">브레이크 {detail.breakTime} · {detail.holiday}</p>
+                    <p className="detail-card-break">브레이크 {breakTime} · {holiday}</p>
 
                     <div className="detail-card-way">
                         <strong>길 찾기</strong>
@@ -173,9 +200,9 @@ function StoreDetail() {
 
                     {/* 정보 */}
                     <dl id="detail-info" className="detail-info">
-                        <div><dt>영업시간</dt><dd>{detail.hours}</dd></div>
-                        <div><dt>브레이크 타임</dt><dd>{detail.breakTime}</dd></div>
-                        <div><dt>휴무일</dt><dd>{detail.holiday}</dd></div>
+                        <div><dt>영업시간</dt><dd>{hours}</dd></div>
+                        <div><dt>브레이크 타임</dt><dd>{breakTime}</dd></div>
+                        <div><dt>휴무일</dt><dd>{holiday}</dd></div>
                         <div><dt>전화</dt><dd>{detail.phone}</dd></div>
                         <div><dt>주차</dt><dd>{detail.parking}</dd></div>
                         <div><dt>웨이팅</dt><dd>{detail.waiting}</dd></div>

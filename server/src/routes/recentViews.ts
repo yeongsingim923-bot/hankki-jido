@@ -2,14 +2,16 @@ import { Router } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db";
 import { requireLogin } from "../middlewares/requireLogin";
-import { getBusinessStatus } from "../utils/businessHours";
+import { getRegionStores, StoreApiError } from "../utils/storeApi";
+import { getRegionStats } from "../utils/storeStats";
+import { resolveArea, toRows } from "../utils/storeRows";
 
 export const recentViewsRouter = Router();
 recentViewsRouter.use(requireLogin); // 이 아래 API는 모두 로그인한 회원만
 
 // 최근 본 가게 기록 (가게 상세 API에서 불러 써요)
 //   같은 가게를 다시 보면 새 줄을 만들지 않고 본 시간만 지금으로 바꿔요
-export async function saveRecentView(memberId: number, storeId: number) {
+export async function saveRecentView(memberId: number, storeId: string) {
   await db.query(
     `INSERT INTO recent_views (member_id, store_id) VALUES (?, ?)
      ON DUPLICATE KEY UPDATE viewed_at = CURRENT_TIMESTAMP`,
@@ -17,7 +19,8 @@ export async function saveRecentView(memberId: number, storeId: number) {
   );
 }
 
-// ① 내 최근 본 가게: GET /api/recent-views?order=latest&page=1
+// ① 내 최근 본 가게: GET /api/recent-views?order=latest&page=1&area=27110565
+//   지금 고른 지역(area, 없으면 기본 지역)의 가게만 보여 줘요 (가게 정보는 상권정보 API에서)
 //   order: latest(최신순, 기본) · oldest(오래된 순), 20개씩
 recentViewsRouter.get("/", async (req, res) => {
   const memberId = req.session.memberId!;
@@ -29,39 +32,40 @@ recentViewsRouter.get("/", async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const size = 20;
 
-  const [[count]] = await db.query<RowDataPacket[]>(
-    "SELECT COUNT(*) AS total FROM recent_views WHERE member_id = ?",
-    [memberId]
-  );
+  const area = await resolveArea(req);
+  let regionStores;
+  try {
+    regionStores = await getRegionStores(area);
+  } catch (err) {
+    if (err instanceof StoreApiError) {
+      res.status(502).json({ message: "가게 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" });
+      return;
+    }
+    throw err;
+  }
+  const storeOf = new Map(regionStores.map((s) => [s.id, s]));
 
   const [rows] = await db.query<RowDataPacket[]>(
-    `SELECT s.id, s.name, s.category, s.sub_category, s.address,
-            ST_X(s.location) AS lng, ST_Y(s.location) AS lat,
-            s.avg_rating, s.review_count, s.favorite_count, s.hours,
-            EXISTS (SELECT 1 FROM favorites f WHERE f.member_id = rv.member_id AND f.store_id = s.id) AS is_favorite,
-            (SELECT sp.photo_id FROM store_photos sp
-              WHERE sp.store_id = s.id ORDER BY sp.sort_order LIMIT 1) AS main_photo_id,
-            rv.viewed_at
-       FROM recent_views rv
-       JOIN stores s ON s.id = rv.store_id
-      WHERE rv.member_id = ?
-      ORDER BY rv.viewed_at ${order === "oldest" ? "ASC" : "DESC"}, s.id
-      LIMIT ? OFFSET ?`,
-    [memberId, size, (page - 1) * size]
+    `SELECT store_id, viewed_at FROM recent_views WHERE member_id = ?
+      ORDER BY viewed_at ${order === "oldest" ? "ASC" : "DESC"}, store_id`,
+    [memberId]
   );
+  const mine = rows.filter((r) => storeOf.has(String(r.store_id)));
+  const viewedAt = new Map(mine.map((r) => [String(r.store_id), r.viewed_at]));
+  const pageStores = mine.slice((page - 1) * size, page * size).map((r) => storeOf.get(String(r.store_id))!);
 
   res.json({
     page,
-    total: count.total, // 최근 본 가게 전체 수 (마이페이지 "최근 본 가게 (n)")
-    items: rows.map(({ hours, ...store }) => ({ ...store, businessStatus: getBusinessStatus(hours) })),
+    total: mine.length, // 이 지역에서 최근 본 가게 수 (마이페이지 "최근 본 가게 (n)")
+    items: await toRows(pageStores, await getRegionStats(area), memberId, (s) => ({ viewed_at: viewedAt.get(s.id) })),
   });
 });
 
-// ② 하나 지우기 (X 버튼): DELETE /api/recent-views/1
+// ② 하나 지우기 (X 버튼): DELETE /api/recent-views/MA0101...
 recentViewsRouter.delete("/:storeId", async (req, res) => {
   const [result] = await db.query<ResultSetHeader>(
     "DELETE FROM recent_views WHERE member_id = ? AND store_id = ?",
-    [req.session.memberId!, Number(req.params.storeId)]
+    [req.session.memberId!, req.params.storeId]
   );
   if (result.affectedRows === 0) {
     res.status(404).json({ message: "기록을 찾을 수 없어요" });

@@ -45,7 +45,7 @@ export function readHours(value: any): { hours: Hours | null; error?: undefined 
 }
 
 // 한국 시간 기준 오늘 요일(0=일)과 지금 몇 분째인지
-function koreaNow(now: Date) {
+export function koreaNow(now: Date) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Seoul",
     weekday: "short",
