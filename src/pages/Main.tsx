@@ -5,6 +5,7 @@ import { fetchStores, shortArea } from "../api/stores"
 import "../css/pages/Main.css"
 import { StoreImage } from "../component/GoogleStore"
 import LocationPopup from "../component/LocationPopup"
+import StateView from "../component/StateView"
 
 function Main() {
 
@@ -14,16 +15,20 @@ function Main() {
     const [areaFull, setAreaFull] = useState("") // "대구 중구 성내1동" (팝업에 보여줘요)
     const [popup, setPopup] = useState(false)
     const [areaVersion, setAreaVersion] = useState(0) // 지역을 바꾸면 1씩 올려서 다시 불러와요
+    const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading")
+    const [retry, setRetry] = useState(0)
 
     useEffect(() => {
+        setPhase("loading")
         fetchStores({ sort: "rank" })
             .then((result) => {
                 setStores(result.stores)
                 setAreaName(shortArea(result.region.name))
                 setAreaFull(result.region.name ?? "")
+                setPhase("ready")
             })
-            .catch(() => setStores([]))
-    }, [areaVersion])
+            .catch(() => setPhase("error"))
+    }, [areaVersion, retry])
     return(
         <>
            <section className="main-category">
@@ -62,6 +67,18 @@ function Main() {
                         </button>
                     </div>
  
+                    {phase === "loading" && <StateView type="loading" />}
+                    {phase === "error" && <StateView type="error" title="랭킹을 불러오지 못했어요" onRetry={() => setRetry((n) => n + 1)} />}
+                    {phase === "ready" && stores.length === 0 && (
+                        <StateView
+                            type="empty"
+                            title={`${areaName || "이 지역"}에는 아직 랭킹이 없어요`}
+                            message="다른 지역을 골라 보세요"
+                            action={{ label: "위치 변경하기", onClick: () => setPopup(true) }}
+                        />
+                    )}
+
+                    {phase === "ready" && (
                     <ul className="store-list">
                         {stores.slice(0, 8).map((store, index) => (
                             <li key={store.id}>
@@ -82,6 +99,7 @@ function Main() {
                             </li>
                         ))}
                     </ul>
+                    )}
                 </div>
             </section>
 

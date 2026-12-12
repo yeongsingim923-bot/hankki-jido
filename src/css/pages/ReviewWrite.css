@@ -1,0 +1,346 @@
+/* 리뷰 쓰기 (B가 만든 화면 · 임시 모양 → A의 피그마와 맞추기)
+   PC: 가운데 상자 922px · 모바일: 전체 화면(위 회색 막대 + X) */
+
+.review-write {
+    padding: 48px 20px 80px;
+}
+
+.review-write-box {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    width: 922px;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 39px 46px 47px 49px;
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+    background: var(--color-bg);
+}
+
+.review-write-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.review-write-top h2 {
+    font-size: 28px;
+    font-weight: 800;
+}
+
+.review-write-close {
+    border: 0;
+    background: none;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* 가게 */
+.review-write-store,
+.review-done-store {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.review-write-store-img,
+.review-done-store-img {
+    flex: none;
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
+}
+
+.review-write-store strong,
+.review-done-store strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.review-write-store span,
+.review-done-store span {
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--color-text-sub);
+}
+
+/* 항목 */
+.review-write-field {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.review-write-field legend,
+.review-write-field > label,
+.review-write-label {
+    padding: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.review-write-field legend {
+    margin-bottom: 12px;
+}
+
+.review-write-label small {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--color-text-light);
+}
+
+/* 별점 */
+.review-write-stars {
+    display: flex;
+    gap: 6px;
+}
+
+.review-write-stars button {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.review-write-stars img {
+    display: block;
+    width: 44px;
+    height: 44px;
+}
+
+.review-write-star-text {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-primary-text);
+}
+
+/* 내용 */
+.review-write-text {
+    position: relative;
+}
+
+.review-write-text textarea {
+    display: block;
+    width: 100%;
+    height: 200px;
+    padding: 16px 16px 36px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.review-write-text textarea:focus {
+    border-color: var(--color-primary);
+}
+
+.review-write-text span {
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+/* 사진 */
+.review-write-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.review-write-photos li {
+    position: relative;
+    width: 100px;
+    height: 100px;
+}
+
+.review-write-photos img {
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+.review-write-photos li button {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--color-white);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.review-write-add {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+    border: 1px dashed var(--color-border-dark);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--color-text-sub);
+    cursor: pointer;
+}
+
+.review-write-add span {
+    font-size: 26px;
+    line-height: 1;
+}
+
+/* 버튼 */
+.review-write-btns,
+.review-done-btns {
+    display: flex;
+    gap: 10px;
+}
+
+.review-write-btns button,
+.review-done-btns a {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 56px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.review-write-cancel,
+.review-done-mine {
+    border: 1px solid var(--color-border);
+    background: var(--color-white);
+    color: var(--color-text);
+}
+
+.review-write-submit,
+.review-done-back {
+    border: 0;
+    background: var(--color-primary);
+    color: var(--color-white);
+}
+
+.review-write-submit:disabled {
+    background: var(--color-border);
+    cursor: default;
+}
+
+/* 등록 완료 팝업 */
+.review-done-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: var(--color-dim);
+}
+
+.review-done {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 460px;
+    max-width: 100%;
+    padding: 36px 28px 28px;
+    border-radius: 20px;
+    background: var(--color-bg);
+    text-align: center;
+}
+
+.review-done > strong {
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.review-done > p {
+    margin-top: -12px;
+    font-size: 15px;
+    color: var(--color-text-sub);
+}
+
+.review-done-store {
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--color-bg-gray);
+    text-align: left;
+}
+
+/* 모바일: 전체 화면 */
+@media (max-width : 767px){
+    .review-write {
+        padding: 0;
+    }
+
+    .review-write-box {
+        gap: 24px;
+        min-height: 100vh;
+        padding: 12px 20px 28px;
+        border: 0;
+        border-radius: 0;
+    }
+
+    /* 위쪽 회색 막대 */
+    .review-write-box::before {
+        content: "";
+        align-self: center;
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--color-border);
+    }
+
+    .review-write-top h2 {
+        font-size: 20px;
+    }
+
+    .review-write-close {
+        font-size: 22px;
+    }
+
+    .review-write-stars img {
+        width: 38px;
+        height: 38px;
+    }
+
+    .review-write-photos li {
+        width: calc((100% - 30px) / 4);
+        height: auto;
+        aspect-ratio: 1;
+    }
+
+    .review-write-btns {
+        margin-top: auto;
+    }
+
+    .review-write-btns button,
+    .review-done-btns a {
+        height: 50px;
+        font-size: 15px;
+    }
+}
+

@@ -189,3 +189,26 @@
         color: var(--color-text-sub);
     }
 }
+/* 로그인 · 로그아웃 글자 버튼 (B 임시 모양 → A 디자인) */
+.header-top .header-menu .header-auth {
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-white);
+    color: var(--color-text-sub);
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.header-top .header-menu .header-auth:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary-text);
+}
+
+@media (max-width : 767px){
+    .header-top .header-menu .header-auth {
+        padding: 4px 10px;
+        font-size: 12px;
+    }
+}

@@ -1,6 +1,9 @@
 import { Link, matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { useEffect, useState } from "react"
 import "../css/component/Header.css"
+import { AUTH_EVENT, authChanged, fetchMe, loginPath, needsLogin, type Me } from "../api/auth"
+import { logout } from "../api/mypage"
+import { ask, notify } from "./Popups"
 
 /* 검색창이 안보이게 하는 함수 */
 const hideSearchPaths = [
@@ -16,6 +19,28 @@ function Header() {
     const navigate = useNavigate()
     const [params] = useSearchParams()
     const [keyword, setKeyword] = useState("")
+
+    // 로그인 전 / 후: 처음 열 때와 로그인 상태가 바뀔 때(로그아웃 · 탈퇴) 다시 확인
+    //   undefined = 확인 중 (버튼을 잠깐 숨겨요)
+    const [me, setMe] = useState<Me | null | undefined>(undefined)
+    useEffect(() => {
+        const check = () => fetchMe().then(setMe).catch(() => setMe(null))
+        check()
+        window.addEventListener(AUTH_EVENT, check)
+        return () => window.removeEventListener(AUTH_EVENT, check)
+    }, [])
+
+    // 로그아웃: 확인 팝업 → 보던 화면 그대로 (로그인해야 보는 화면이면 홈으로)
+    async function onLogout() {
+        if (!(await ask({ title: "로그아웃 할까요?", ok: "로그아웃" }))) return
+        if (!(await logout())) {
+            notify("로그아웃하지 못했어요")
+            return
+        }
+        authChanged()
+        notify("로그아웃했어요")
+        if (needsLogin(pathname)) navigate("/")
+    }
 
     // 검색 결과 화면에서는 주소의 검색어를 검색창에 보여 주고, 다른 화면에서는 비워요
     useEffect(() => {
@@ -43,6 +68,14 @@ function Header() {
                         {/* <Link to="/mypage/likes" aria-label="찜 목록">
                             <img src="/icon/heartIcon.png" alt="" />
                         </Link> */}
+
+                        {/* 로그인 전: 로그인 · 로그인 후: 로그아웃 (B 임시 모양 → A 디자인) */}
+                        {me === null && pathname !== "/login" && (
+                            <Link to={loginPath(pathname + window.location.search)} className="header-auth">로그인</Link>
+                        )}
+                        {me && (
+                            <button type="button" className="header-auth" onClick={onLogout}>로그아웃</button>
+                        )}
 
                         <Link to="/mypage" aria-label="마이페이지">
                             <img src="/icon/userIcon.png" alt="" />

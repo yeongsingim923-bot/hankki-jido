@@ -1,0 +1,285 @@
+/* 공통 확인 팝업 · 토스트 · 공유 팝업 (B 임시 모양: 길찾기 팝업의 틀을 따름 → A의 피그마와 맞추기) */
+
+/* 확인 팝업 */
+.confirm-dim,
+.share-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: var(--color-dim);
+}
+
+.confirm-popup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 400px;
+    max-width: 100%;
+    padding: 36px 28px 28px;
+    border-radius: 20px;
+    background: var(--color-bg);
+    text-align: center;
+}
+
+.confirm-title {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.confirm-message {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-text-sub);
+}
+
+.confirm-btns {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 28px;
+}
+
+/* 한 줄 안내일 때: 제목과 버튼 사이를 조금 더 */
+.confirm-popup.is-one-line .confirm-btns {
+    margin-top: 32px;
+}
+
+.confirm-btns button {
+    flex: 1;
+    height: 52px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.confirm-cancel {
+    border: 1px solid var(--color-border);
+    background: var(--color-white);
+    color: var(--color-text);
+}
+
+.confirm-ok {
+    border: 0;
+    background: var(--color-primary);
+    color: var(--color-white);
+}
+
+.confirm-ok.is-danger {
+    background: var(--color-like);
+}
+
+/* 토스트: 화면 아래 가운데 2초 */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 40px;
+    z-index: 1300;
+    max-width: calc(100% - 40px);
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: rgba(17, 17, 17, 0.88);
+    color: var(--color-white);
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: translateX(-50%);
+    animation: toast-in 0.2s ease-out;
+}
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* 모바일: 아래 버튼(찜 · 카카오맵) 위로 */
+@media (max-width : 767px){
+    .toast {
+        bottom: 96px;
+        font-size: 14px;
+    }
+}
+
+/* 공유 팝업: PC 가운데 1012×456, 모바일은 아래에서 올라오는 창 */
+.share-popup {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 1012px;
+    max-width: 100%;
+    min-height: 456px;
+    padding: 39px 46px 47px 49px;
+    border-radius: 20px;
+    background: var(--color-bg);
+}
+
+.share-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.share-top h2 {
+    font-size: 32px;
+    font-weight: 700;
+}
+
+.share-close {
+    border: 0;
+    background: none;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.share-store {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-top: 36px;
+}
+
+.share-store img,
+.share-store .g-photo {
+    flex: none;
+    width: 120px;
+    height: 120px;
+    border-radius: 12px;
+}
+
+.share-store strong {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.share-store p {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--color-text-sub);
+}
+
+.share-link {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 36px;
+}
+
+.share-link input {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    padding: 0 18px;
+    border-radius: 12px;
+    background: var(--color-input);
+    font-size: 15px;
+    color: var(--color-text-sub);
+    outline: none;
+}
+
+.share-link button,
+.share-more {
+    flex: none;
+    height: 56px;
+    padding: 0 28px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-primary);
+    color: var(--color-white);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.share-link button.is-done {
+    background: var(--color-text);
+}
+
+.share-more {
+    margin-top: 10px;
+    border: 1px solid var(--color-border);
+    background: var(--color-white);
+    color: var(--color-text);
+}
+
+@media (max-width : 767px){
+    .share-dim {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .share-popup {
+        width: 100%;
+        min-height: 0;
+        padding: 14px 20px 28px;
+        border-radius: 20px 20px 0 0;
+        animation: share-up 0.25s ease-out;
+    }
+
+    /* 위쪽 회색 막대 */
+    .share-popup::before {
+        content: "";
+        align-self: center;
+        width: 40px;
+        height: 4px;
+        margin-bottom: 14px;
+        border-radius: 2px;
+        background: var(--color-border);
+    }
+
+    .share-top h2 {
+        font-size: 20px;
+    }
+
+    .share-close {
+        font-size: 22px;
+    }
+
+    .share-store {
+        margin-top: 20px;
+        gap: 14px;
+    }
+
+    .share-store img,
+    .share-store .g-photo {
+        width: 72px;
+        height: 72px;
+    }
+
+    .share-store strong {
+        font-size: 17px;
+    }
+
+    .share-store p {
+        font-size: 13px;
+    }
+
+    .share-link {
+        padding-top: 24px;
+    }
+
+    .share-link input,
+    .share-link button,
+    .share-more {
+        height: 48px;
+        font-size: 14px;
+    }
+
+    .share-link button {
+        padding: 0 18px;
+    }
+}
+
+@keyframes share-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}

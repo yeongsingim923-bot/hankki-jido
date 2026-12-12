@@ -3,6 +3,8 @@ import { useEffect, useState } from "react"
 import "../../css/pages/mypages/MyReview.css"
 import { fetchMyReviews, removeReview, type MyPageContext } from "../../api/mypage"
 import { getStars } from "../../utils/getStars"
+import StateView from "../../component/StateView"
+import { ask, notify } from "../../component/Popups"
 
 // 정렬 버튼 (화면 글자 · 서버에 보내는 값)
 const ORDERS = [
@@ -19,20 +21,28 @@ function MyReview() {
     // 내 리뷰 (서버에서, 리뷰 + 가게 정보)
     const [order, setOrder] = useState("latest")
     const [items, setItems] = useState<Item[]>([])
+    const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading")
+    const [retry, setRetry] = useState(0)
 
     useEffect(() => {
+        setPhase("loading")
         fetchMyReviews(order)
-            .then(setItems)
-            .catch(() => setItems([]))
-    }, [order])
+            .then((list) => {
+                setItems(list)
+                setPhase("ready")
+            })
+            .catch(() => setPhase("error"))
+    }, [order, retry])
 
     // 삭제 버튼
     async function remove(reviewId: string) {
-        if (!confirm("리뷰를 삭제할까요?")) return // 임시: 확인 팝업 디자인 붙이기 전까지
+        const ok = await ask({ title: "리뷰를 삭제할까요?", message: "삭제한 리뷰는 되돌릴 수 없어요", ok: "삭제", danger: true })
+        if (!ok) return
         if (!(await removeReview(reviewId))) {
-            alert("삭제하지 못했어요")
+            notify("삭제하지 못했어요")
             return
         }
+        notify("리뷰를 삭제했어요")
         setItems((prev) => prev.filter((item) => item.review.id !== reviewId))
         reloadSummary()
     }
@@ -58,7 +68,14 @@ function MyReview() {
                 </ul>
             </div>
 
+            {phase === "loading" && <StateView type="loading" />}
+            {phase === "error" && <StateView type="error" onRetry={() => setRetry((n) => n + 1)} />}
+            {phase === "ready" && items.length === 0 && (
+                <StateView type="empty" title="아직 쓴 리뷰가 없어요" message="다녀온 가게에 리뷰를 남겨 보세요" action={{ label: "가게 둘러보기", to: "/list/all" }} />
+            )}
+
             {/* 리뷰 목록 */}
+            {phase === "ready" && (
             <ul className="my-review-list">
                 {items.map(({ review, store }) => {
 
@@ -104,6 +121,7 @@ function MyReview() {
                     )
                 })}
             </ul>
+            )}
         </div>
     )
 }

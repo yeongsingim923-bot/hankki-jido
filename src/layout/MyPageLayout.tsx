@@ -3,6 +3,7 @@ import { loginPath } from "../api/auth"
 import { useEffect, useState } from "react"
 import { fetchSummary, LoginRequired, type MyPageContext } from "../api/mypage"
 import "../css/layout/MyPageLayout.css"
+import StateView from "../component/StateView"
 
 type Summary = Awaited<ReturnType<typeof fetchSummary>>
 
@@ -11,16 +12,19 @@ function MyPageLayout() {
     // 프로필 · 개수 (서버에서)
     const [summary, setSummary] = useState<Summary | null>(null)
     const [needLogin, setNeedLogin] = useState(false)
+    const [failed, setFailed] = useState(false)
 
     // 회원 정보 수정 화면인지
     const { pathname } = useLocation()
     const isEdit = pathname === "/mypage/edit"
 
     function loadSummary() {
+        setFailed(false)
         fetchSummary()
             .then(setSummary)
             .catch((error) => {
                 if (error instanceof LoginRequired) setNeedLogin(true)
+                else setFailed(true)
             })
     }
 
@@ -29,7 +33,8 @@ function MyPageLayout() {
     }, [])
 
     if (needLogin) return <Navigate to={loginPath()} replace /> // 로그인 화면으로 (로그인하면 이 화면으로 돌아와요)
-    if (!summary) return null // 불러오는 중
+    if (!summary && failed) return <StateView type="error" title="마이페이지를 불러오지 못했어요" onRetry={loadSummary} />
+    if (!summary) return <StateView type="loading" />
 
     const { user, likeCount } = summary
     const context: MyPageContext = { user, reloadSummary: loadSummary }

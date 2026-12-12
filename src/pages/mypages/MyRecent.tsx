@@ -6,6 +6,8 @@ import { StoreImage, StoreStatusBadge } from "../../component/GoogleStore"
 import { fetchRecent, removeRecent, type MyPageContext, type StoreWithPos } from "../../api/mypage"
 import DirectionsPopup from "../../component/DirectionsPopup"
 import { setFavorite } from "../../api/favorites"
+import StateView from "../../component/StateView"
+import { notify } from "../../component/Popups"
 
 // 정렬 버튼 (화면 글자 · 서버에 보내는 값)
 const ORDERS = [
@@ -20,20 +22,26 @@ function MyRecent() {
     // 최근 본 가게 (서버에서)
     const [order, setOrder] = useState("latest")
     const [recentStores, setRecentStores] = useState<StoreWithPos[]>([])
+    const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading")
+    const [retry, setRetry] = useState(0)
 
     // 길찾기 팝업에 보여 줄 가게 (null이면 닫힘)
     const [directions, setDirections] = useState<StoreWithPos | null>(null)
 
     useEffect(() => {
+        setPhase("loading")
         fetchRecent(order)
-            .then(setRecentStores)
-            .catch(() => setRecentStores([]))
-    }, [order])
+            .then((stores) => {
+                setRecentStores(stores)
+                setPhase("ready")
+            })
+            .catch(() => setPhase("error"))
+    }, [order, retry])
 
     // X 버튼: 목록에서 빼기
     async function remove(id: string) {
         if (!(await removeRecent(id))) {
-            alert("지우지 못했어요")
+            notify("지우지 못했어요")
             return
         }
         setRecentStores((prev) => prev.filter((store) => store.id !== id))
@@ -44,7 +52,7 @@ function MyRecent() {
     async function toggleLike(store: StoreWithPos) {
         const result = await setFavorite(store.id, !store.liked)
         if (result !== "ok") {
-            alert("찜하지 못했어요")
+            notify("찜하지 못했어요")
             return
         }
         setRecentStores((prev) => prev.map((item) => (item.id === store.id ? { ...item, liked: !store.liked } : item)))
@@ -71,6 +79,13 @@ function MyRecent() {
                 </ul>
             </div>
 
+            {phase === "loading" && <StateView type="loading" />}
+            {phase === "error" && <StateView type="error" onRetry={() => setRetry((n) => n + 1)} />}
+            {phase === "ready" && recentStores.length === 0 && (
+                <StateView type="empty" title="최근 본 가게가 없어요" message="가게를 둘러보면 여기에 모여요" action={{ label: "가게 둘러보기", to: "/list/all" }} />
+            )}
+
+            {phase === "ready" && (
             <ul className="my-likes-list">
                 {recentStores.map((store) => (
                     <li key={store.id} className="my-recent-item">
@@ -112,6 +127,7 @@ function MyRecent() {
                     </li>
                 ))}
             </ul>
+            )}
             {/* 길찾기 팝업 */}
             {directions && (
                 <DirectionsPopup

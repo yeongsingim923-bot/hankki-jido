@@ -11,6 +11,8 @@ import MyReview from "./pages/mypages/MyReview"
 import MyRecent from "./pages/mypages/MyRecent"
 import Login from "./pages/Login"
 import MyEdit from "./pages/mypages/MyEdit"
+import NotFound from "./pages/NotFound"
+import { PopupHost } from "./component/Popups"
 
 {/*관리자용 */}
 import AdminStoreList from "./pages/admin/AdminStoreList"
@@ -38,6 +40,9 @@ function App() {
                         <Route path="recent" element={<MyRecent />} />
                         <Route path="edit" element={<MyEdit />} />
                     </Route>
+
+                    {/* 없는 주소 */}
+                    <Route path="*" element={<NotFound />} />
                 </Route>
             
                 {/*관리자용 */}
@@ -46,6 +51,9 @@ function App() {
                 <Route path="/admin/stores/new" element={<RequireAdmin><AdminStoreForm /></RequireAdmin>} />
                 <Route path="/admin/stores/:storeId" element={<RequireAdmin><AdminStoreForm /></RequireAdmin>} />
             </Routes>
+
+            {/* 공통 확인 팝업 · 토스트 */}
+            <PopupHost />
         </>
     )
 }

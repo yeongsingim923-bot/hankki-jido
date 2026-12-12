@@ -1,5 +1,5 @@
 // 전환 장치: 마이페이지 API → A의 화면 모양 (Dummy.tsx의 user · Store)
-import type { MyReview, Store } from "../data/Dummy"
+import { categories, type MyReview, type Store } from "../data/Dummy"
 import { photoUrl, toStore, type StoreRow } from "./stores"
 import { toDate } from "./reviews"
 
@@ -89,7 +89,10 @@ export async function fetchMyReviews(order: string) {
     store: {
       id: String(row.store_id),
       name: row.store_name,
-      image: photoUrl(row.store_photo_id),
+      // 우리 가게 사진이 없으면 카테고리 그림 (로고 대신)
+      image: row.store_photo_id
+        ? photoUrl(row.store_photo_id)
+        : categories.find((item) => item.name === row.category)?.image ?? photoUrl(null),
       categoryName: row.category,
       food: row.sub_category ?? "",
     },

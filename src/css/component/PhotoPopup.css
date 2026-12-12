@@ -1,0 +1,160 @@
+/* 사진 팝업 (B 임시 모양 → A의 피그마와 맞추기) */
+
+.photo-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.85);
+}
+
+.photo-popup {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(1012px, 100%);
+    height: min(760px, 100%);
+    padding: 16px 72px 24px;
+    box-sizing: border-box;
+    color: var(--color-white);
+}
+
+.photo-popup-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 40px;
+}
+
+.photo-popup-count {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.photo-popup-close {
+    width: 40px;
+    height: 40px;
+    margin-right: -56px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.photo-popup-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.photo-popup-stage img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+}
+
+/* 구글 사진 출처는 사진 아래 가운데 */
+.photo-popup-stage .g-credit {
+    left: 50%;
+    bottom: -22px;
+    transform: translateX(-50%);
+    background: none;
+    font-size: 12px;
+}
+
+.photo-popup-nav {
+    position: absolute;
+    top: 50%;
+    width: 48px;
+    height: 48px;
+    margin-top: -24px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--color-white);
+    font-size: 32px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.photo-popup-nav:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.photo-popup-nav.is-prev { left: 12px; }
+.photo-popup-nav.is-next { right: 12px; }
+
+/* 모바일: 화면 가득, 버튼은 사진 위에 작게 */
+@media (max-width : 767px){
+    .photo-popup {
+        height: 100%;
+        padding: 12px 16px 32px;
+    }
+
+    .photo-popup-close {
+        margin-right: -8px;
+    }
+
+    .photo-popup-nav {
+        width: 36px;
+        height: 36px;
+        margin-top: -18px;
+        font-size: 24px;
+        background: rgba(0, 0, 0, 0.55);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+    }
+
+    .photo-popup-nav.is-prev { left: 4px; }
+    .photo-popup-nav.is-next { right: 4px; }
+}
+
+/* 상세: 누를 수 있는 사진 (B 추가) */
+.detail .detail-photo-btn {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.detail .detail-photo-more:disabled {
+    cursor: default;
+}
+
+/* 상세 리뷰 사진 줄 (B 추가 · 리뷰 사진은 가게 대표 사진과 따로 리뷰 칸에만) */
+.detail .detail-review-photos {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+}
+
+/* 리뷰 한 줄(li)의 밑줄 · 여백이 사진 칸에 붙지 않게 */
+.detail .detail-review-list .detail-review-photos li {
+    display: block;
+    padding: 0;
+    border: 0;
+}
+
+.detail .detail-review-photos button {
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.detail .detail-review-photos img {
+    display: block;
+    width: 96px;
+    height: 96px;
+    border-radius: 8px;
+    object-fit: cover;
+}

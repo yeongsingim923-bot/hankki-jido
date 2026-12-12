@@ -19,9 +19,13 @@ function readJson<T>(value: unknown): T | null {
   return (typeof value === "string" ? JSON.parse(value) : value) as T
 }
 
+// 없는 가게(404)일 때 던지는 오류 (서버 오류와 나눠서 보여 줘요)
+export class StoreNotFound extends Error {}
+
 export async function fetchStoreDetail(id: string) {
   const res = await fetch(`/api/stores/${id}`)
-  if (!res.ok) throw new Error("가게를 찾을 수 없어요")
+  if (res.status === 404) throw new StoreNotFound()
+  if (!res.ok) throw new Error("가게를 불러오지 못했어요")
   const row = await res.json()
 
   const hours = readJson<Hours>(row.hours)

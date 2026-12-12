@@ -2,6 +2,8 @@ import { useNavigate, useOutletContext } from "react-router-dom"
 import "../../css/pages/mypages/MyEdit.css"
 import { useState } from "react"
 import { changeNickname, changeProfilePhoto, logout, withdraw, type MyPageContext } from "../../api/mypage"
+import { ask, notify } from "../../component/Popups"
+import { authChanged } from "../../api/auth"
 
 
 function MyEdit() {
@@ -18,10 +20,11 @@ function MyEdit() {
     async function onPhoto(file: File) {
         const error = await changeProfilePhoto(file)
         if (error) {
-            alert(error)
+            notify(error)
             return
         }
         reloadSummary() // 왼쪽 프로필 · 이 화면 사진 다시
+        notify("프로필 사진을 바꿨어요")
     }
 
     // 저장하기: 닉네임 저장
@@ -29,24 +32,32 @@ function MyEdit() {
         e.preventDefault() // 폼 제출 시 페이지가 새로 고쳐지지 않게
         const error = await changeNickname(nickname.trim())
         if (error) {
-            alert(error) // 임시: 안내 문구 디자인 붙이기 전까지
+            notify(error)
             return
         }
         reloadSummary()
-        alert("저장했어요") // 임시
+        notify("저장했어요")
     }
 
     async function onLogout() {
-        if (!(await logout())) return
+        if (!(await ask({ title: "로그아웃 할까요?", ok: "로그아웃" }))) return
+        if (!(await logout())) {
+            notify("로그아웃하지 못했어요")
+            return
+        }
+        authChanged()
         navigate("/")
     }
 
     async function onWithdraw() {
-        if (!confirm("탈퇴하면 찜 · 리뷰가 모두 지워져요. 탈퇴할까요?")) return // 임시: 확인 팝업 디자인 붙이기 전까지
+        const ok = await ask({ title: "정말 탈퇴할까요?", message: "찜 · 리뷰 · 최근 본 가게가 모두 지워지고 되돌릴 수 없어요", ok: "탈퇴하기", danger: true })
+        if (!ok) return
         if (!(await withdraw())) {
-            alert("탈퇴하지 못했어요")
+            notify("탈퇴하지 못했어요")
             return
         }
+        authChanged()
+        notify("탈퇴했어요. 그동안 고마웠어요")
         navigate("/")
     }
     return(

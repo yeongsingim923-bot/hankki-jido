@@ -1,0 +1,36 @@
+// 리뷰 쓰기: POST /api/stores/가게번호/reviews
+//   사진이 없으면 JSON, 있으면 form-data (rating, content, photos 최대 5장)
+//   결과: { ok: true, id, photoCount } · 로그인 안 했으면 { ok: false, login: true } · 그 밖엔 { ok: false, message }
+
+export const MAX_REVIEW_PHOTOS = 5
+export const MAX_REVIEW_LENGTH = 500
+
+type Result =
+  | { ok: true; id: number; photoCount: number }
+  | { ok: false; login?: boolean; message: string }
+
+export async function postReview(storeId: string, rating: number, content: string, photos: File[]): Promise<Result> {
+  let res: Response
+  try {
+    if (photos.length) {
+      const body = new FormData()
+      body.append("rating", String(rating))
+      body.append("content", content)
+      photos.forEach((photo) => body.append("photos", photo))
+      res = await fetch(`/api/stores/${storeId}/reviews`, { method: "POST", body })
+    } else {
+      res = await fetch(`/api/stores/${storeId}/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating, content }),
+      })
+    }
+  } catch {
+    return { ok: false, message: "리뷰를 등록하지 못했어요. 인터넷 연결을 확인해 주세요" }
+  }
+
+  const data = await res.json().catch(() => ({}))
+  if (res.ok) return { ok: true, id: data.id, photoCount: data.photoCount ?? photos.length }
+  if (res.status === 401) return { ok: false, login: true, message: "로그인이 필요해요" }
+  return { ok: false, message: data.message ?? "리뷰를 등록하지 못했어요" }
+}

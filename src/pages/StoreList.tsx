@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react"
 import { fetchStores, shortArea } from "../api/stores"
 import { setFavorite } from "../api/favorites"
 import LocationPopup from "../component/LocationPopup"
+import StateView from "../component/StateView"
+import { notify } from "../component/Popups"
 
 
 // 지역: 위치 변경 팝업에서 고른 지역 (처음엔 로그인 회원의 기본 지역, 없으면 성내1동)
@@ -38,6 +40,8 @@ function StoreList() {
     // 무한 스크롤: 지금까지 불러온 페이지(20개씩), 불러오는 중인지, 목록 맨 아래 표시
     const [page, setPage] = useState(1)
     const [loading, setLoading] = useState(false)
+    const [failed, setFailed] = useState(false) // 마지막 요청이 실패했는지 (1페이지면 오류 화면, 아니면 맨 아래 "다시 시도")
+    const [firstLoaded, setFirstLoaded] = useState(false) // 1페이지를 받았는지
     const bottomRef = useRef<HTMLDivElement>(null)
     const requestId = useRef(0) // 카테고리 · 정렬이 바뀌면 예전 요청 결과는 버리기 위한 번호
 
@@ -47,6 +51,8 @@ function StoreList() {
         const params: Record<string, string> = { sort, page: String(nextPage) }
         if (current) params.category = current.name // 서버에는 "한식"처럼 한글로 보내요
         setLoading(true)
+        setFailed(false)
+        if (nextPage === 1) setFirstLoaded(false)
         fetchStores(params)
             .then((result) => {
                 if (id !== requestId.current) return
@@ -55,6 +61,7 @@ function StoreList() {
                 setAreaName(shortArea(result.region.name))
                 setAreaFull(result.region.name ?? "")
                 setPage(nextPage)
+                setFirstLoaded(true)
             })
             .catch(() => {
                 if (id !== requestId.current) return
@@ -62,6 +69,7 @@ function StoreList() {
                     setList([])
                     setTotal(0)
                 }
+                setFailed(true)
             })
             .finally(() => {
                 if (id === requestId.current) setLoading(false)
@@ -77,7 +85,7 @@ function StoreList() {
     const hasMore = list.length < total
     useEffect(() => {
         const target = bottomRef.current
-        if (!target || !hasMore || loading) return
+        if (!target || !hasMore || loading || failed) return
         const observer = new IntersectionObserver((entries) => {
             if (entries[0].isIntersecting) load(page + 1)
         })
@@ -98,7 +106,7 @@ function StoreList() {
         if (result !== "ok") {
             change(!next)
             if (result === "login") askLogin(navigate)
-            else alert("찜하지 못했어요") // 임시: 안내 팝업 디자인 붙이기 전까지
+            else notify("찜하지 못했어요")
         }
     }
     return(
@@ -153,6 +161,18 @@ function StoreList() {
                     </ul>
                 </div>
 
+                {/* 불러오는 중 · 오류 · 결과 없음 */}
+                {!firstLoaded && loading && <StateView type="loading" />}
+                {!firstLoaded && failed && <StateView type="error" title="가게를 불러오지 못했어요" onRetry={() => load(1)} />}
+                {firstLoaded && list.length === 0 && (
+                    <StateView
+                        type="empty"
+                        title={`${areaName || "이 지역"}에 ${current ? `${title} ` : ""}가게가 없어요`}
+                        message="다른 지역이나 카테고리를 골라 보세요"
+                        action={{ label: "위치 변경하기", onClick: () => setPopup(true) }}
+                    />
+                )}
+
                 {/* 가게 목록 */}
                 <ol className="list-store">
                     {list.map((store, index) => (
@@ -201,6 +221,8 @@ function StoreList() {
                 </ol>
                 {/* 무한 스크롤: 이 칸이 화면에 보이면 다음 20개를 불러와요 */}
                 <div ref={bottomRef} />
+                {firstLoaded && loading && <StateView type="loading" message="더 불러오는 중이에요" small />}
+                {firstLoaded && failed && <StateView type="error" title="더 불러오지 못했어요" onRetry={() => load(page + 1)} small />}
 
                 {/* 위치 변경 팝업 */}
                 {popup && (

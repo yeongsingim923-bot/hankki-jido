@@ -4,8 +4,12 @@ import { askLogin } from "../api/auth"
 import "../css/pages/StoreDetail.css"
 import { statusText, type Store } from "../data/Dummy"
 import { getStars } from "../utils/getStars"
-import { fetchStoreDetail, type StoreDetail as Detail } from "../api/storeDetail"
-import { fetchReviews } from "../api/reviews"
+import { fetchStoreDetail, StoreNotFound, type StoreDetail as Detail } from "../api/storeDetail"
+import StateView from "../component/StateView"
+import { notify } from "../component/Popups"
+import SharePopup from "../component/SharePopup"
+import { fetchReviews, type StoreReview } from "../api/reviews"
+import PhotoPopup, { type PopupPhoto } from "../component/PhotoPopup"
 import { setFavorite } from "../api/favorites"
 import { kakaoMapLink } from "../utils/kakaoMap"
 import { fetchGoogle, googleStatus, type GoogleInfo } from "../api/google"
@@ -27,7 +31,7 @@ function StoreDetail() {
     // 서버에서 받은 가게 · 상세 정보
     const [store, setStore] = useState<Store | null>(null)
     const [detail, setDetail] = useState<Detail | null>(null)
-    const [notFound, setNotFound] = useState(false)
+    const [failed, setFailed] = useState<"notFound" | "error" | null>(null)
     const [pos, setPos] = useState({ lat: 0, lng: 0 }) // 가게 좌표 (카카오맵 길찾기 링크용)
 
     // 구글 사진 · 영업시간 (우리 사진 · 영업시간이 없을 때만, 저장하지 않고 열 때마다 받아요)
@@ -37,13 +41,18 @@ function StoreDetail() {
 
     // 리뷰 (정렬이 바뀌면 다시 불러오기)
     const [reviewSort, setReviewSort] = useState("latest")
-    const [reviewList, setReviewList] = useState<Detail["reviews"]>([])
+    const [reviewList, setReviewList] = useState<StoreReview[]>([])
+
+    // 사진 팝업 (null이면 닫힘): 어떤 사진들을 몇 번째부터
+    const [viewer, setViewer] = useState<{ photos: PopupPhoto[]; start: number } | null>(null)
+    const [sharing, setSharing] = useState(false)
 
     // 메뉴 펼치기, 리뷰 전체 보기
     const [menuOpen, setMenuOpen] = useState(false)
     const [reviewOpen, setReviewOpen] = useState(false)
 
     function loadStore() {
+        setFailed(null)
         fetchStoreDetail(storeId)
             .then((result) => {
                 setStore(result.store)
@@ -53,10 +62,13 @@ function StoreDetail() {
                 if (result.hasOwnPhotos && result.hasOwnHours) setGoogle(null)
                 else fetchGoogle(storeId, result.hasOwnPhotos ? 0 : 5, 800).then(setGoogle)
             })
-            .catch(() => setNotFound(true))
+            .catch((error) => setFailed(error instanceof StoreNotFound ? "notFound" : "error"))
     }
 
     useEffect(() => {
+        // 다른 가게로 넘어가면 예전 가게가 잠깐 보이지 않게 비워요
+        setStore(null)
+        setDetail(null)
         setGoogle(undefined)
         loadStore()
     }, [storeId])
@@ -73,31 +85,19 @@ function StoreDetail() {
         const result = await setFavorite(store.id, !store.liked)
         if (result === "ok") loadStore()
         else if (result === "login") askLogin(navigate)
-        else alert("찜하지 못했어요") // 임시: 안내 팝업 디자인 붙이기 전까지
+        else notify("찜하지 못했어요")
     }
 
-    // 공유 버튼: 휴대폰 등 공유 창이 있으면 띄우고, 없으면 주소 복사
-    async function share() {
-        if (!store) return
-        const url = window.location.href
-        if (navigator.share) {
-            try {
-                await navigator.share({ title: store.name, url })
-            } catch {
-                // 공유 창을 닫은 경우 → 아무것도 안 해요
-            }
-            return
-        }
-        try {
-            await navigator.clipboard.writeText(url)
-            alert("가게 주소를 복사했어요") // 임시: 안내 문구 디자인 붙이기 전까지
-        } catch {
-            alert("주소를 복사하지 못했어요")
-        }
+    // 공유 버튼: 공유 팝업 (주소 복사 · 다른 앱으로 공유)
+    function share() {
+        setSharing(true)
     }
 
-    if (notFound) return <p style={{ padding: 40, textAlign: "center" }}>가게를 찾을 수 없어요</p> // 임시 문구
-    if (!store || !detail) return null // 불러오는 중
+    if (failed === "notFound") {
+        return <StateView type="empty" title="가게를 찾을 수 없어요" message="주소가 바뀌었거나 없어진 가게예요" action={{ label: "홈으로", to: "/" }} />
+    }
+    if (failed === "error") return <StateView type="error" title="가게 정보를 불러오지 못했어요" onRetry={loadStore} />
+    if (!store || !detail) return <StateView type="loading" />
 
     // 리뷰는 처음에 2개만
     const reviews = reviewOpen ? reviewList : reviewList.slice(0, 2)
@@ -107,6 +107,11 @@ function StoreDetail() {
     const photos = googlePhotos.length ? googlePhotos.map((photo) => photo.url) : detail.photos
     const photoCount = googlePhotos.length || detail.photoCount || 1
     const credit = (index: number) => googlePhotos[index] && <PhotoCredit photo={googlePhotos[index]} link />
+    // 팝업으로 볼 사진 (카테고리 그림뿐이면 팝업을 열지 않아요)
+    const realPhotos: PopupPhoto[] = googlePhotos.length
+        ? googlePhotos.map((photo) => ({ url: photo.url, google: photo }))
+        : detail.photoCount ? detail.photos.map((url) => ({ url })) : []
+    const openPhotos = (start: number) => realPhotos.length && setViewer({ photos: realPhotos, start: Math.min(start, realPhotos.length - 1) })
 
     // 영업시간 · 상태: 우리 영업시간 → 구글 영업시간 → "정보 없음"
     const googleHours = !own.hours && google ? google.hours : null
@@ -122,17 +127,24 @@ function StoreDetail() {
                 {/* 사진 */}
                 <div className="detail-photos">
                     <div className="detail-photo-main">
-                        <img src={photos[0]} alt={`${store.name} 외관`} />
+                        <button type="button" className="detail-photo-btn" onClick={() => openPhotos(0)} disabled={!realPhotos.length} aria-label="사진 크게 보기">
+                            <img src={photos[0]} alt={`${store.name} 외관`} />
+                        </button>
                         {credit(0)}
                         <span className="detail-photo-count">1 / {photoCount}</span>
                     </div>
 
                     <ul className="detail-photo-list">
                         {photos.slice(1, 4).map((src, i) => (
-                            <li key={src}><img src={src} alt="" />{credit(i + 1)}</li>
+                            <li key={src}>
+                                <button type="button" className="detail-photo-btn" onClick={() => openPhotos(i + 1)} aria-label={`사진 ${i + 2} 크게 보기`}>
+                                    <img src={src} alt="" />
+                                </button>
+                                {credit(i + 1)}
+                            </li>
                         ))}
                         <li>
-                            <button type="button" className="detail-photo-more">
+                            <button type="button" className="detail-photo-more" onClick={() => openPhotos(4)} disabled={!realPhotos.length}>
                                 <img src={photos[4]} alt="" />
                                 {credit(4)}
                                 <span>+ 사진 더 보기</span>
@@ -198,7 +210,7 @@ function StoreDetail() {
                         <a href="#detail-info" className="active">정보</a>
                         <a href="#detail-menu">메뉴</a>
                         <a href="#detail-review">리뷰 {store.reviewCount}개</a>
-                        <button type="button">사진</button>
+                        <button type="button" onClick={() => openPhotos(0)} disabled={!realPhotos.length}>사진</button>
                     </nav>
 
                     {/* 정보 */}
@@ -292,7 +304,7 @@ function StoreDetail() {
                             {reviews.map((review) => (
                                 <li key={review.id}>
                                     <div className="detail-review-user">
-                                        <img src="/icon/profileIcon.png" alt="" />
+                                        <img src={review.profile} alt="" />
                                         <strong>{review.nickname}</strong>
                                     </div>
 
@@ -306,6 +318,23 @@ function StoreDetail() {
                                     </div>
 
                                     <p>{review.content}</p>
+
+                                    {/* 리뷰 사진 (누르면 사진 팝업) */}
+                                    {review.images.length > 0 && (
+                                        <ul className="detail-review-photos">
+                                            {review.images.map((src, i) => (
+                                                <li key={src}>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`${review.nickname}님 리뷰 사진 ${i + 1} 크게 보기`}
+                                                        onClick={() => setViewer({ photos: review.images.map((url) => ({ url })), start: i })}
+                                                    >
+                                                        <img src={src} alt="" />
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </li>
                             ))}
                         </ul>
@@ -317,6 +346,20 @@ function StoreDetail() {
                         )}
                     </div>
                 </div>
+
+                {/* 공유 팝업 */}
+                {sharing && (
+                    <SharePopup
+                        name={store.name}
+                        image={photos[0]}
+                        info={`${store.categoryName} · ${detail.address}`}
+                        url={window.location.origin + `/store/${store.id}`}
+                        onClose={() => setSharing(false)}
+                    />
+                )}
+
+                {/* 사진 팝업 */}
+                {viewer && <PhotoPopup photos={viewer.photos} start={viewer.start} title={store.name} onClose={() => setViewer(null)} />}
 
                 {/* 모바일 아래 버튼 */}
                 <div className="detail-bottom">

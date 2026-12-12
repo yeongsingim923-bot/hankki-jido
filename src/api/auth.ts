@@ -1,3 +1,5 @@
+import { ask } from "../component/Popups"
+
 // 로그인 (카카오)
 //   로그인 버튼은 서버 주소(/api/auth/kakao)로 이동하는 링크예요 → 카카오 로그인 화면 → 끝나면 next 화면으로 돌아와요
 
@@ -32,8 +34,19 @@ export function currentPath() {
   return window.location.pathname + window.location.search
 }
 
-// "로그인이 필요해요" 안내 → 확인을 누르면 로그인 화면으로
-//   (임시: 로그인 안내 팝업 디자인 붙이기 전까지 confirm 창)
-export function askLogin(navigate: (path: string) => void) {
-  if (confirm("로그인이 필요해요. 로그인할까요?")) navigate(loginPath())
+// "로그인이 필요해요" 안내 → 로그인하기를 누르면 로그인 화면으로
+export async function askLogin(navigate: (path: string) => void) {
+  const ok = await ask({ title: "로그인이 필요해요", message: "로그인하고 찜 · 리뷰를 남겨 보세요", ok: "로그인하기" })
+  if (ok) navigate(loginPath())
+}
+
+// 로그인 상태가 바뀌었다고 알리기 (헤더가 로그인 전 / 후 모양을 다시 그려요)
+export const AUTH_EVENT = "hankki:auth"
+export function authChanged() {
+  window.dispatchEvent(new Event(AUTH_EVENT))
+}
+
+// 로그인해야 보는 화면 (로그아웃하면 홈으로)
+export function needsLogin(pathname: string) {
+  return pathname.startsWith("/mypage") || /^\/store\/[^/]+\/review/.test(pathname)
 }
