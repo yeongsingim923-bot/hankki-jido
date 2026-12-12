@@ -189,28 +189,26 @@
         color: var(--color-text-sub);
     }
 }
-/* 로그인 · 로그아웃 글자 버튼 (B 임시 모양 → A 디자인) */
+/* 하트 버튼: 로그인 전 로그인 · 로그인 후 빨간 하트 = 로그아웃 */
 .header-top .header-menu .header-auth {
-    padding: 6px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    background: var(--color-white);
-    color: var(--color-text-sub);
-    font-size: 14px;
-    white-space: nowrap;
+    display: flex;
+    padding: 0;
+    border: 0;
+    background: none;
     cursor: pointer;
 }
 
-.header-top .header-menu .header-auth:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary-text);
+/* 하트 크기는 사람 아이콘과 같게 (PC 49 · 태블릿 38 · 모바일 24) */
+.header-top .header-menu .header-auth img {
+    width: 49px;
 }
 
-@media (max-width : 767px){
-    .header-top .header-menu .header-auth {
-        padding: 4px 10px;
-        font-size: 12px;
-    }
+@media (max-width: 1023px) {
+    .header-top .header-menu .header-auth img { width: 38px; }
+}
+
+@media (max-width: 767px) {
+    .header-top .header-menu .header-auth img { width: 24px; }
 }
 
 /* 검색 줄: 모바일 검색 결과 화면에서는 로고 줄 대신 뒤로 가기 (B 임시 모양) */

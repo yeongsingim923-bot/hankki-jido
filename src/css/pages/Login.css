@@ -84,8 +84,6 @@
 }
 
 .login-btn.is-kakao { background: var(--color-kakao); }
-.login-btn.is-naver { background: var(--color-naver); }
-.login-btn.is-google { background: var(--color-white); }
 
 .login-skip {
     margin-top: auto;

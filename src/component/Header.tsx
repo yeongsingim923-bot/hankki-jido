@@ -84,16 +84,16 @@ function Header() {
                     </h1>                
 
                     <nav className="header-menu">
-                        {/* <Link to="/mypage/likes" aria-label="찜 목록">
-                            <img src="/icon/heartIcon.png" alt="" />
-                        </Link> */}
-
-                        {/* 로그인 전: 로그인 · 로그인 후: 로그아웃 (B 임시 모양 → A 디자인) */}
+                        {/* 하트: 로그인 전 = 로그인하러 가기 · 로그인 후 = 빨간 하트, 누르면 로그아웃 (예전 노션 기록대로) */}
                         {me === null && pathname !== "/login" && (
-                            <Link to={loginPath(pathname + window.location.search)} className="header-auth">로그인</Link>
+                            <Link to={loginPath(pathname + window.location.search)} className="header-auth" aria-label="로그인">
+                                <img src="/icon/heartIcon.png" alt="" />
+                            </Link>
                         )}
                         {me && (
-                            <button type="button" className="header-auth" onClick={onLogout}>로그아웃</button>
+                            <button type="button" className="header-auth" aria-label="로그아웃" title="로그아웃" onClick={onLogout}>
+                                <img src="/icon/likeOnIcon.png" alt="" />
+                            </button>
                         )}
 
                         <Link to="/mypage" aria-label="마이페이지">
