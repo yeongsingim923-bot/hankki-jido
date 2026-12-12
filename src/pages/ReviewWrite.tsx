@@ -1,28 +1,34 @@
 import "../css/pages/ReviewWrite.css"
-import { useEffect, useState } from "react"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { useEffect, useRef, useState } from "react"
+import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { fetchStoreDetail, StoreNotFound } from "../api/storeDetail"
 import { fetchMe, loginPath } from "../api/auth"
-import { MAX_REVIEW_LENGTH, MAX_REVIEW_PHOTOS, postReview } from "../api/reviewWrite"
+import { fetchMyReview, MAX_REVIEW_LENGTH, MAX_REVIEW_PHOTOS, postReview, putReview } from "../api/reviewWrite"
+import { photoUrl } from "../api/stores"
 import { ask, notify } from "../component/Popups"
 import StateView from "../component/StateView"
 import { StoreImage } from "../component/GoogleStore"
 import type { Store } from "../data/Dummy"
 
-// 리뷰 쓰기 (B가 만든 화면 · 피그마와 맞추기 남음)
+// 리뷰 쓰기 · 수정 (B가 만든 화면 · 피그마와 맞추기 남음)
+//   /store/가게/review          → 리뷰 쓰기
+//   /store/가게/review?edit=3   → 내 리뷰 3번 수정 (별점 · 내용 · 사진이 채워져요)
 //   별점 5개(문구 5개) · 내용(500자) · 사진 최대 5장
+//   쓰거나 고친 내용이 있으면 나갈 때(취소 · X · 다른 메뉴 · 브라우저 뒤로 가기) "작성을 그만둘까요?"
 //   PC: 가운데 상자 922px · 모바일: 전체 화면(위 회색 막대 + X)
-//   등록하면 "리뷰가 등록됐어요!" 팝업 → 내 리뷰 보기 / 가게로 돌아가기
 const STAR_TEXT = ["", "별로예요", "아쉬워요", "괜찮아요", "맛있어요", "최고예요"]
 
-type Photo = { file: File; url: string }
+// 사진 한 장: 이미 올린 사진(old) 또는 새로 고른 사진(new)
+type Photo = { kind: "old"; id: number; url: string } | { kind: "new"; file: File; url: string }
 
 function ReviewWrite() {
     const { storeId = "" } = useParams()
+    const [params] = useSearchParams()
+    const editId = params.get("edit")
     const navigate = useNavigate()
 
     const [store, setStore] = useState<Store | null>(null)
-    const [phase, setPhase] = useState<"loading" | "ready" | "notFound" | "error">("loading")
+    const [phase, setPhase] = useState<"loading" | "ready" | "notFound" | "noReview" | "error">("loading")
 
     const [rating, setRating] = useState(0)
     const [hover, setHover] = useState(0)
@@ -31,51 +37,96 @@ function ReviewWrite() {
     const [saving, setSaving] = useState(false)
     const [done, setDone] = useState<{ photoCount: number } | null>(null)
 
-    // 로그인 확인 → 가게 정보
+    // 수정: 처음 값 (고친 게 없으면 나가기 팝업을 띄우지 않아요)
+    const original = useRef({ rating: 0, content: "", photoIds: "" })
+    const leaving = useRef(false) // 등록 · 수정이 끝나서 나가는 중이면 막지 않아요
+
+    // 로그인 확인 → 가게 정보 (수정이면 내 리뷰도)
     function load() {
         setPhase("loading")
         fetchMe()
-            .then((me) => {
+            .then(async (me) => {
                 if (!me) {
+                    leaving.current = true
                     navigate(loginPath(), { replace: true })
                     return
                 }
-                return fetchStoreDetail(storeId).then((result) => {
-                    setStore(result.store)
-                    setPhase("ready")
-                })
+                const [detail, review] = await Promise.all([
+                    fetchStoreDetail(storeId),
+                    editId ? fetchMyReview(editId) : Promise.resolve(null),
+                ])
+                setStore(detail.store)
+                if (editId) {
+                    if (!review || review.storeId !== storeId) {
+                        setPhase("noReview")
+                        return
+                    }
+                    setRating(review.rating)
+                    setContent(review.content)
+                    setPhotos(review.photoIds.map((id) => ({ kind: "old", id, url: photoUrl(id) })))
+                    original.current = { rating: review.rating, content: review.content, photoIds: review.photoIds.join(",") }
+                }
+                setPhase("ready")
             })
             .catch((error) => setPhase(error instanceof StoreNotFound ? "notFound" : "error"))
     }
 
-    useEffect(load, [storeId])
+    useEffect(load, [storeId, editId])
 
-    // 미리보기 주소 정리
-    useEffect(() => () => photos.forEach((photo) => URL.revokeObjectURL(photo.url)), [])
+    // 새로 고른 사진의 미리보기 주소는 화면을 떠날 때 정리
+    const photosRef = useRef(photos)
+    photosRef.current = photos
+    useEffect(() => () => photosRef.current.forEach((p) => p.kind === "new" && URL.revokeObjectURL(p.url)), [])
 
     function addPhotos(files: FileList | null) {
         if (!files) return
         const images = [...files].filter((file) => file.type.startsWith("image/"))
         const room = MAX_REVIEW_PHOTOS - photos.length
         if (images.length > room) notify(`사진은 ${MAX_REVIEW_PHOTOS}장까지 올릴 수 있어요`)
-        const added = images.slice(0, Math.max(0, room)).map((file) => ({ file, url: URL.createObjectURL(file) }))
+        const added: Photo[] = images.slice(0, Math.max(0, room)).map((file) => ({ kind: "new", file, url: URL.createObjectURL(file) }))
         setPhotos((prev) => [...prev, ...added])
     }
 
     function removePhoto(index: number) {
         setPhotos((prev) => {
-            URL.revokeObjectURL(prev[index].url)
+            const target = prev[index]
+            if (target.kind === "new") URL.revokeObjectURL(target.url)
             return prev.filter((_, i) => i !== index)
         })
     }
 
-    const dirty = rating > 0 || content.trim() !== "" || photos.length > 0
+    // 쓰거나 고친 내용이 있는지
+    const photoKey = photos.map((p) => (p.kind === "old" ? p.id : "new")).join(",")
+    const dirty = editId
+        ? rating !== original.current.rating || content !== original.current.content || photoKey !== original.current.photoIds
+        : rating > 0 || content.trim() !== "" || photos.length > 0
     const canSubmit = rating > 0 && content.trim() !== "" && !saving
 
-    // 취소 · X: 쓴 내용이 있으면 한 번 더 묻기
-    async function leave() {
-        if (dirty && !(await ask({ title: "작성을 그만둘까요?", message: "쓴 내용은 저장되지 않아요", ok: "나가기", cancel: "계속 쓰기" }))) return
-        navigate(`/store/${storeId}`)
+    // 나가기 막기: 화면 안 이동(취소 · X · 로고 · 메뉴 · 브라우저 뒤로 가기)
+    const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+        phase === "ready" && dirty && !leaving.current && currentLocation.pathname + currentLocation.search !== nextLocation.pathname + nextLocation.search)
+
+    useEffect(() => {
+        if (blocker.state !== "blocked") return
+        ask({
+            title: editId ? "수정을 그만둘까요?" : "작성을 그만둘까요?",
+            message: editId ? "고친 내용은 저장되지 않아요" : "쓴 내용은 저장되지 않아요",
+            ok: "나가기",
+            cancel: editId ? "계속 고치기" : "계속 쓰기",
+        }).then((ok) => (ok ? blocker.proceed() : blocker.reset()))
+    }, [blocker.state])
+
+    // 새로 고침 · 창 닫기는 브라우저 기본 안내
+    useEffect(() => {
+        if (!dirty || phase !== "ready") return
+        const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault()
+        window.addEventListener("beforeunload", onBeforeUnload)
+        return () => window.removeEventListener("beforeunload", onBeforeUnload)
+    }, [dirty, phase])
+
+    // 취소 · X: 수정이면 내 리뷰로, 쓰기면 가게로 (내용이 있으면 위의 나가기 팝업)
+    function leave() {
+        navigate(editId ? "/mypage/reviews" : `/store/${storeId}`)
     }
 
     async function submit(e: React.FormEvent) {
@@ -83,13 +134,23 @@ function ReviewWrite() {
         if (!rating) return notify("별점을 골라 주세요")
         if (!content.trim()) return notify("리뷰 내용을 입력해 주세요")
         setSaving(true)
-        const result = await postReview(storeId, rating, content.trim(), photos.map((photo) => photo.file))
+        const newFiles = photos.flatMap((p) => (p.kind === "new" ? [p.file] : []))
+        const result = editId
+            ? await putReview(Number(editId), rating, content.trim(), photos.flatMap((p) => (p.kind === "old" ? [p.id] : [])), newFiles)
+            : await postReview(storeId, rating, content.trim(), newFiles)
         setSaving(false)
         if (result.ok) {
-            setDone({ photoCount: result.photoCount })
+            leaving.current = true
+            if (editId) {
+                notify("리뷰를 수정했어요")
+                navigate("/mypage/reviews")
+            } else {
+                setDone({ photoCount: result.photoCount })
+            }
             return
         }
         if (result.login) {
+            leaving.current = true
             navigate(loginPath())
             return
         }
@@ -98,14 +159,15 @@ function ReviewWrite() {
 
     if (phase === "loading") return <StateView type="loading" />
     if (phase === "notFound") return <StateView type="empty" title="가게를 찾을 수 없어요" action={{ label: "홈으로", to: "/" }} />
-    if (phase === "error" || !store) return <StateView type="error" title="가게 정보를 불러오지 못했어요" onRetry={load} />
+    if (phase === "noReview") return <StateView type="empty" title="수정할 리뷰를 찾을 수 없어요" message="내가 쓴 리뷰만 고칠 수 있어요" action={{ label: "내 리뷰로", to: "/mypage/reviews" }} />
+    if (phase === "error" || !store) return <StateView type="error" title="정보를 불러오지 못했어요" onRetry={load} />
 
     const shown = hover || rating
     return (
         <section className="review-write">
             <form className="review-write-box" onSubmit={submit}>
                 <div className="review-write-top">
-                    <h2>리뷰 쓰기</h2>
+                    <h2>{editId ? "리뷰 수정" : "리뷰 쓰기"}</h2>
                     <button type="button" className="review-write-close" aria-label="닫기" onClick={leave}>✕</button>
                 </div>
 
@@ -178,7 +240,7 @@ function ReviewWrite() {
                         )}
                         {photos.map((photo, i) => (
                             <li key={photo.url}>
-                                <img src={photo.url} alt={`올릴 사진 ${i + 1}`} />
+                                <img src={photo.url} alt={`사진 ${i + 1}`} />
                                 <button type="button" aria-label={`사진 ${i + 1} 빼기`} onClick={() => removePhoto(i)}>✕</button>
                             </li>
                         ))}
@@ -189,7 +251,7 @@ function ReviewWrite() {
                 <div className="review-write-btns">
                     <button type="button" className="review-write-cancel" onClick={leave}>취소</button>
                     <button type="submit" className="review-write-submit" disabled={!canSubmit}>
-                        {saving ? "등록하는 중…" : "리뷰 등록하기"}
+                        {saving ? (editId ? "고치는 중…" : "등록하는 중…") : editId ? "리뷰 수정하기" : "리뷰 등록하기"}
                     </button>
                 </div>
             </form>

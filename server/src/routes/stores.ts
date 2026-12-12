@@ -25,7 +25,8 @@ function apiFailed(res: any, err: unknown) {
 //   GET /api/stores?area=27110565&category=한식&q=국밥&sort=rank&lat=35.869&lng=128.596&page=1
 //   lat · lng: 거리 기준 위치 (안 보내면 지역 가운데 기준)
 //   area : 행정동 코드 (안 보내면 로그인 회원의 기본 지역, 없으면 성내1동)
-//   q    : 검색어 (가게 이름 · 세부 업종 · 메뉴 이름에서 찾아요)
+//   q    : 검색어 (가게 이름 · 세부 업종 · 메뉴 이름 · 주소에서 찾아요, 지금 지역 안에서)
+//   log  : 0이면 검색 기록을 남기지 않아요 (정렬만 바꿔 다시 불러올 때, 인기 검색어 중복 방지)
 //   sort : rank(랭킹순) · rating(평점순) · distance(거리순) · accuracy(정확도순)
 //          안 보내면 → 검색어가 있으면 정확도순, 아니면 랭킹순
 const SORTS = ["distance", "rating", "rank", "accuracy"];
@@ -69,7 +70,7 @@ storesRouter.get("/", async (req, res) => {
         }
       : { lat: 0, lng: 0 };
 
-  if (q && page === 1) await saveSearchLog(q, memberId);
+  if (q && page === 1 && req.query.log !== "0") await saveSearchLog(q, memberId);
 
   // 거르기: 카테고리 · 검색어 (메뉴 이름은 우리 DB에 등록된 메뉴에서)
   let list = category ? stores.filter((s) => s.category === category) : stores;
@@ -81,7 +82,11 @@ storesRouter.get("/", async (req, res) => {
     );
     const menuSet = new Set(menuHits.map((r) => String(r.store_id)));
     list = list.filter(
-      (s) => s.name.toLowerCase().includes(word) || s.sub_category.toLowerCase().includes(word) || menuSet.has(s.id)
+      (s) =>
+        s.name.toLowerCase().includes(word) ||
+        s.sub_category.toLowerCase().includes(word) ||
+        menuSet.has(s.id) ||
+        s.address.toLowerCase().includes(word)
     );
   }
 

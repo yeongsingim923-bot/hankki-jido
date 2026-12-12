@@ -61,10 +61,6 @@ function Main() {
                 <div className="inner">
                     <div className="main-top-title">
                         <Link to="/list/all"><h2>이번 주 {areaName} TOP 8</h2></Link>                        
-
-                        <button type="button" className="top-filter">
-                            전체 <span>▾</span>
-                        </button>
                     </div>
  
                     {phase === "loading" && <StateView type="loading" />}

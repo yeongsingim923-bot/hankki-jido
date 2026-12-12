@@ -34,3 +34,33 @@ export async function postReview(storeId: string, rating: number, content: strin
   if (res.status === 401) return { ok: false, login: true, message: "로그인이 필요해요" }
   return { ok: false, message: data.message ?? "리뷰를 등록하지 못했어요" }
 }
+
+// 내 리뷰 하나 (수정 화면에 채울 값): GET /api/reviews/3
+export type MyReviewForEdit = { id: number; storeId: string; rating: number; content: string; photoIds: number[] }
+
+export async function fetchMyReview(reviewId: string): Promise<MyReviewForEdit | null> {
+  const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}`)
+  if (res.status === 404 || res.status === 401) return null
+  if (!res.ok) throw new Error("리뷰를 불러오지 못했어요")
+  const data = await res.json()
+  return { id: data.id, storeId: String(data.store_id), rating: Number(data.rating), content: data.content, photoIds: data.photoIds ?? [] }
+}
+
+// 리뷰 수정: PUT /api/reviews/3 (form-data: rating, content, keepPhotoIds "1,2", photos 새 사진)
+export async function putReview(reviewId: number, rating: number, content: string, keepPhotoIds: number[], photos: File[]): Promise<Result> {
+  const body = new FormData()
+  body.append("rating", String(rating))
+  body.append("content", content)
+  body.append("keepPhotoIds", keepPhotoIds.join(","))
+  photos.forEach((photo) => body.append("photos", photo))
+  let res: Response
+  try {
+    res = await fetch(`/api/reviews/${reviewId}`, { method: "PUT", body })
+  } catch {
+    return { ok: false, message: "리뷰를 수정하지 못했어요. 인터넷 연결을 확인해 주세요" }
+  }
+  const data = await res.json().catch(() => ({}))
+  if (res.ok) return { ok: true, id: reviewId, photoCount: data.photoCount ?? keepPhotoIds.length + photos.length }
+  if (res.status === 401) return { ok: false, login: true, message: "로그인이 필요해요" }
+  return { ok: false, message: data.message ?? "리뷰를 수정하지 못했어요" }
+}

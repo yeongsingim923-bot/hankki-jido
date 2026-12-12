@@ -1,4 +1,4 @@
-import { Link, useOutletContext } from "react-router-dom"
+import { Link, useNavigate, useOutletContext } from "react-router-dom"
 import { useEffect, useState } from "react"
 import "../../css/pages/mypages/MyReview.css"
 import { fetchMyReviews, removeReview, type MyPageContext } from "../../api/mypage"
@@ -17,6 +17,7 @@ type Item = Awaited<ReturnType<typeof fetchMyReviews>>[number]
 function MyReview() {
 
     const { reloadSummary } = useOutletContext<MyPageContext>()
+    const navigate = useNavigate()
 
     // 내 리뷰 (서버에서, 리뷰 + 가게 정보)
     const [order, setOrder] = useState("latest")
@@ -113,7 +114,7 @@ function MyReview() {
                                 </ul>
 
                                 <div className="my-review-btns">
-                                    <button type="button">수정</button>
+                                    <button type="button" onClick={() => navigate(`/store/${store.id}/review?edit=${review.id}`)}>수정</button>
                                     <button type="button" onClick={() => remove(review.id)}>삭제</button>
                                 </div>
                             </div>

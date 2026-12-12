@@ -1,0 +1,207 @@
+/* 검색 결과 (B 임시 모양 → A의 피그마와 맞추기) */
+
+.search-page {
+    padding: 40px 24px 80px;
+}
+
+.search-page .inner {
+    display: flex;
+    flex-direction: column;
+}
+
+.search-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 24px;
+}
+
+.search-title h2 {
+    font-size: 26px;
+    font-weight: 800;
+}
+
+.search-title h2 em {
+    font-style: normal;
+    color: var(--color-primary);
+}
+
+.search-title h2 b {
+    margin-left: 6px;
+    font-size: 20px;
+    color: var(--color-text-light);
+}
+
+.search-area {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.search-area img { width: 16px; }
+.search-area small { color: var(--color-text-light); font-size: 13px; }
+
+/* 연관 검색어 */
+.search-related {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.search-related > span {
+    flex: none;
+    padding-top: 6px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.search-related ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.search-related button {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--color-primary-bg);
+    color: var(--color-primary-text);
+    font-size: 14px;
+}
+
+/* 개수 · 정렬 */
+.search-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    font-size: 15px;
+}
+
+.search-sort {
+    display: flex;
+    gap: 16px;
+}
+
+.search-sort button {
+    font-size: 15px;
+    color: var(--color-text-light);
+}
+
+.search-sort button.active {
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+/* 결과 */
+.search-list li {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.search-list a {
+    display: flex;
+    gap: 24px;
+    padding: 24px 0;
+}
+
+.search-list .search-img {
+    flex: none;
+    width: 160px;
+    height: 120px;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+.search-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.search-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.search-name strong {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.search-rating {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+}
+
+.search-rating img { width: 16px; }
+.search-rating span { color: var(--color-text-sub); }
+.search-rating .search-distance { margin-left: 6px; color: var(--color-primary-text); }
+
+.search-review {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 15px;
+    color: var(--color-text-sub);
+}
+
+.search-address {
+    font-size: 14px;
+    color: var(--color-text-light);
+}
+
+.search-more {
+    align-self: center;
+    margin-top: 32px;
+    padding: 12px 40px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 15px;
+}
+
+@media (max-width: 767px) {
+    .search-page {
+        padding: 20px 16px 60px;
+    }
+
+    .search-title {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding-bottom: 16px;
+    }
+
+    .search-title h2 { font-size: 18px; }
+    .search-title h2 b { font-size: 15px; }
+    .search-area { padding: 6px 10px; font-size: 13px; }
+    .search-area small { font-size: 12px; }
+
+    .search-related { gap: 10px; padding: 12px 0; }
+    .search-related > span { font-size: 13px; padding-top: 5px; }
+    .search-related button { padding: 5px 12px; font-size: 13px; }
+
+    .search-bar, .search-sort button { font-size: 13px; }
+    .search-sort { gap: 10px; }
+
+    .search-list a { gap: 14px; padding: 16px 0; }
+    .search-list .search-img { width: 96px; height: 96px; border-radius: 8px; }
+    /* 모바일: 영업 상태가 이름 위로 */
+    .search-name { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
+    .search-name strong { font-size: 16px; }
+    .search-rating, .search-review { font-size: 13px; }
+    .search-address { font-size: 12px; }
+}

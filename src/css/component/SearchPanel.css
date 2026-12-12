@@ -1,0 +1,137 @@
+/* 검색어 창 (B 임시 모양 → A의 피그마와 맞추기) */
+
+.search-panel-dim {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    background: var(--color-dim);
+}
+
+.search-panel {
+    position: fixed;
+    top: var(--panel-top);
+    left: var(--panel-left);
+    width: var(--panel-width);
+    max-height: calc(100vh - var(--panel-top) - 24px);
+    overflow-y: auto;
+    z-index: 91;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 24px;
+    border-radius: 12px;
+    background: var(--color-white);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.search-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.search-panel-head h3 {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.search-panel-head button,
+.search-panel-head small {
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.search-panel-empty {
+    font-size: 14px;
+    color: var(--color-text-light);
+}
+
+/* 최근 검색어: 알약 모양 */
+.search-panel-recent ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.search-panel-recent li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px 6px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 14px;
+}
+
+.search-panel-recent .kw-remove {
+    font-size: 11px;
+    color: var(--color-text-light);
+}
+
+/* 인기 검색어: 2줄(1~5 / 6~10) */
+.search-panel-popular ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
+    column-gap: 24px;
+}
+
+.search-panel-popular li button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 0;
+    font-size: 15px;
+    text-align: left;
+}
+
+.search-panel-popular li b {
+    width: 18px;
+    color: var(--color-primary);
+}
+
+.search-panel-popular .kw-text {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.search-panel-popular .kw-up { color: var(--color-like); font-size: 11px; }
+.search-panel-popular .kw-down { color: #2F6BFF; font-size: 11px; }
+.search-panel-popular .kw-same { color: var(--color-text-light); font-size: 12px; }
+.search-panel-popular .kw-new { color: var(--color-primary); font-size: 10px; font-weight: 700; }
+
+.search-panel button:hover .kw-text,
+.search-panel-recent .kw-word:hover {
+    color: var(--color-primary-text);
+}
+
+@media (max-width: 767px) {
+    .search-panel-dim {
+        background: var(--color-white);
+    }
+
+    .search-panel {
+        left: 0;
+        width: 100%;
+        max-height: none;
+        bottom: 0;
+        padding: 20px 16px;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .search-panel-popular ol {
+        grid-template-columns: 1fr;
+        grid-auto-flow: row;
+        grid-template-rows: none;
+    }
+}

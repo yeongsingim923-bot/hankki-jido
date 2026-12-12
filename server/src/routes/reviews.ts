@@ -176,6 +176,29 @@ reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
   });
 });
 
+// ③-1 내 리뷰 하나: GET /api/reviews/3   (로그인 필요, 내 리뷰만)
+//   리뷰 수정 화면에 채울 별점 · 내용 · 사진 (내 리뷰가 아니면 404)
+//   ※ /reviews/mine 보다 아래에 있어야 해요 (mine을 번호로 읽지 않게)
+reviewsRouter.get("/reviews/:id", requireLogin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(404).json({ message: "내 리뷰를 찾을 수 없어요" });
+    return;
+  }
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT r.id, r.store_id, r.rating, r.content, r.created_at,
+            (SELECT GROUP_CONCAT(photo_id ORDER BY sort_order) FROM review_photos WHERE review_id = r.id) AS photo_ids
+       FROM reviews r WHERE r.id = ? AND r.member_id = ?`,
+    [id, req.session.memberId!]
+  );
+  if (!rows[0]) {
+    res.status(404).json({ message: "내 리뷰를 찾을 수 없어요" });
+    return;
+  }
+  const { photo_ids, ...review } = rows[0];
+  res.json({ ...review, photoIds: toIds(photo_ids) });
+});
+
 // ④ 리뷰 수정: PUT /api/reviews/3   (로그인 필요, 내 리뷰만)
 //   사진은 그대로: JSON { rating, content }
 //   사진도 바꾸기: form-data (rating, content, keepPhotoIds="3,7" 남길 사진 번호, photos 새 사진)

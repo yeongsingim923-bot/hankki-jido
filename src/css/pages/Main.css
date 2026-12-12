@@ -97,21 +97,6 @@
         font-weight: 800;
     }
 
-    .main-top .inner .top-filter {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        height: 28px;
-        padding: 0 18px;
-        border-radius: 4px;
-        background: var(--color-input);
-        font-size: 14px;
-    }
-
-    .main-top .inner .top-filter span {
-        font-size: 16px;
-        color: var(--color-text-sub);
-    }
 
     /* 가게 사진 */
 
@@ -303,21 +288,6 @@
         font-weight: 800;
     }
 
-    .main-top .inner .top-filter {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        height: 19px;
-        padding: 4px 16px;
-        border-radius: 5px;
-        background: var(--color-input);
-        font-size: 12px;
-    }
-
-    .main-top .inner .top-filter span {
-        font-size: 14px;
-        color: var(--color-text-sub);
-    }
 
     /* 가게 사진 */
 
