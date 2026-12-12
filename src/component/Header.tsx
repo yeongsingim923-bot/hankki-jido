@@ -9,6 +9,7 @@ import SearchPanel from "./SearchPanel"
 /* 검색창이 안보이게 하는 함수 */
 const hideSearchPaths = [
     "/store/:storeId/review",
+    "/login",
 ]
 
 function Header() {
@@ -42,7 +43,7 @@ function Header() {
 
     // 로그아웃: 확인 팝업 → 보던 화면 그대로 (로그인해야 보는 화면이면 홈으로)
     async function onLogout() {
-        if (!(await ask({ title: "로그아웃 할까요?", ok: "로그아웃" }))) return
+        if (!(await ask({ title: "로그아웃 할까요?", message: "다시 로그인하면 찜과 리뷰를\n그대로 볼 수 있어요", ok: "로그아웃" }))) return
         if (!(await logout())) {
             notify("로그아웃하지 못했어요")
             return
@@ -73,7 +74,7 @@ function Header() {
     const onSearchPage = pathname === "/search"
 
     return(
-        <header className={onSearchPage ? "is-search" : ""}>
+        <header className={onSearchPage ? "is-search" : pathname === "/login" || hideSearch ? "is-login" : ""}>
             <div className="inner">
                 <div className="header-top">
                     <h1 className="header-logo">

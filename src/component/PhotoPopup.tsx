@@ -3,7 +3,8 @@ import type { GooglePhoto } from "../api/google"
 import { PhotoCredit } from "./GoogleStore"
 import "../css/component/PhotoPopup.css"
 
-// 사진 팝업 (디자인_2차의 "3 / 29, 이전 · 다음, 닫기" 구성 · B 임시 모양 → A의 피그마와 맞추기)
+// 사진 팝업 (피그마 11.23 가게 상세 - 가게 사진 · 11.30 반응형 가게 사진)
+//   흰 상자: 위 "가게 사진" + X, 가운데 큰 사진 · 양옆에 앞뒤 사진이 흐리게, 동그란 < > 버튼, "3 / 29", 아래 작은 사진 줄
 //   넘기기: 이전 · 다음 버튼, 키보드 ← →, 휴대폰 옆으로 밀기(50px 이상). 끝에서 다음은 처음으로
 //   닫기: X · Esc · 바깥 누르기. 열려 있는 동안 뒤 화면 스크롤 막기
 //   구글 사진은 사진마다 "사진 올린 사람 · Google Maps" (구글 약관)
@@ -12,13 +13,15 @@ export type PopupPhoto = { url: string; google?: GooglePhoto }
 type Props = {
     photos: PopupPhoto[]
     start?: number
-    title?: string
+    title?: string   // 가게 이름 (사진 설명에 씀)
+    heading?: string // 상자 제목 (기본 "가게 사진")
     onClose: () => void
 }
 
-function PhotoPopup({ photos, start = 0, title, onClose }: Props) {
+function PhotoPopup({ photos, start = 0, title, heading = "가게 사진", onClose }: Props) {
     const [index, setIndex] = useState(start)
     const touchX = useRef<number | null>(null)
+    const thumbsRef = useRef<HTMLUListElement>(null)
     const count = photos.length
 
     const move = (step: number) => setIndex((i) => (i + step + count) % count)
@@ -44,7 +47,15 @@ function PhotoPopup({ photos, start = 0, title, onClose }: Props) {
         if (count > 1) new Image().src = photos[(index + 1) % count].url
     }, [index, photos, count])
 
+    // 작은 사진 줄: 지금 사진이 보이게 옆으로 맞추기
+    useEffect(() => {
+        const active = thumbsRef.current?.children[index] as HTMLElement | undefined
+        active?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" })
+    }, [index])
+
     const photo = photos[index]
+    const prev = photos[(index - 1 + count) % count]
+    const next = photos[(index + 1) % count]
     if (!photo) return null
 
     return (
@@ -64,20 +75,56 @@ function PhotoPopup({ photos, start = 0, title, onClose }: Props) {
                 }}
             >
                 <div className="photo-popup-top">
-                    <span className="photo-popup-count">{index + 1} / {count}</span>
-                    <button type="button" className="photo-popup-close" aria-label="닫기" onClick={onClose}>✕</button>
+                    <h2>{heading}</h2>
+                    <button type="button" className="photo-popup-close" aria-label="닫기" onClick={onClose}>X</button>
                 </div>
 
                 <div className="photo-popup-stage">
-                    <img src={photo.url} alt={title ? `${title} 사진 ${index + 1}` : ""} />
-                    {photo.google && <PhotoCredit photo={photo.google} link />}
+                    {/* 양옆: 앞 · 뒤 사진을 흐리게 (누르면 그 사진으로) */}
+                    {count > 1 && (
+                        <button type="button" className="photo-popup-peek is-prev" tabIndex={-1} aria-hidden="true" onClick={() => move(-1)}>
+                            <img src={prev.url} alt="" />
+                        </button>
+                    )}
+
+                    <div className="photo-popup-main">
+                        <img src={photo.url} alt={title ? `${title} 사진 ${index + 1}` : ""} />
+                        {photo.google && <PhotoCredit photo={photo.google} link />}
+                    </div>
+
+                    {count > 1 && (
+                        <button type="button" className="photo-popup-peek is-next" tabIndex={-1} aria-hidden="true" onClick={() => move(1)}>
+                            <img src={next.url} alt="" />
+                        </button>
+                    )}
+
+                    {count > 1 && (
+                        <>
+                            <button type="button" className="photo-popup-nav is-prev" aria-label="이전 사진" onClick={() => move(-1)}>&lt;</button>
+                            <button type="button" className="photo-popup-nav is-next" aria-label="다음 사진" onClick={() => move(1)}>&gt;</button>
+                        </>
+                    )}
                 </div>
 
+                <p className="photo-popup-count" aria-live="polite">{index + 1} / {count}</p>
+
+                {/* 작은 사진 줄 (누르면 그 사진으로) */}
                 {count > 1 && (
-                    <>
-                        <button type="button" className="photo-popup-nav is-prev" aria-label="이전 사진" onClick={() => move(-1)}>‹</button>
-                        <button type="button" className="photo-popup-nav is-next" aria-label="다음 사진" onClick={() => move(1)}>›</button>
-                    </>
+                    <ul className="photo-popup-thumbs" ref={thumbsRef}>
+                        {photos.map((item, i) => (
+                            <li key={item.url + i}>
+                                <button
+                                    type="button"
+                                    className={i === index ? "is-active" : ""}
+                                    aria-label={`사진 ${i + 1}`}
+                                    aria-current={i === index}
+                                    onClick={() => setIndex(i)}
+                                >
+                                    <img src={item.url} alt="" loading="lazy" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
                 )}
             </div>
         </div>

@@ -78,9 +78,10 @@ authRouter.get("/kakao/callback", async (req, res) => {
   }
 
   let memberId: number;
+  let joined = false;
   try {
     const profile = await readKakaoProfile(code);
-    memberId = await findOrCreateMember(profile);
+    ({ id: memberId, created: joined } = await findOrCreateMember(profile));
   } catch (err) {
     console.error(err);
     res.redirect("/login?error=kakao");
@@ -94,7 +95,8 @@ authRouter.get("/kakao/callback", async (req, res) => {
       return;
     }
     req.session.memberId = memberId;
-    req.session.save(() => res.redirect(next));
+    // 처음 가입이면 주소 끝에 #welcome → 화면에서 "가입이 완료됐어요" 팝업 (서버에는 안 보내지는 부분이라 주소가 그대로예요)
+    req.session.save(() => res.redirect(joined ? `${next}#welcome` : next));
   });
 });
 
@@ -107,7 +109,7 @@ function safeNext(value: unknown): string {
 }
 
 // 카카오 회원번호로 우리 회원 찾기 · 없으면 만들기 (첫 로그인 = 회원가입)
-async function findOrCreateMember(profile: KakaoProfile): Promise<number> {
+async function findOrCreateMember(profile: KakaoProfile): Promise<{ id: number; created: boolean }> {
   const [found] = await db.query<RowDataPacket[]>(
     "SELECT id, email FROM members WHERE social_type = 'kakao' AND social_id = ?",
     [profile.id]
@@ -117,7 +119,7 @@ async function findOrCreateMember(profile: KakaoProfile): Promise<number> {
     if (!found[0].email && profile.email) {
       await db.query("UPDATE members SET email = ? WHERE id = ?", [profile.email, found[0].id]);
     }
-    return found[0].id;
+    return { id: found[0].id, created: false };
   }
 
   const photoId = await copyProfilePhoto(profile.profileImage);
@@ -127,7 +129,7 @@ async function findOrCreateMember(profile: KakaoProfile): Promise<number> {
        VALUES ('kakao', ?, ?, ?, ?)`,
       [profile.id, toNickname(profile.nickname), profile.email, photoId]
     );
-    return result.insertId;
+    return { id: result.insertId, created: true };
   } catch (err) {
     // 같은 사람이 동시에 두 번 로그인해서 이미 만들어졌으면 그 회원으로
     if (photoId) await db.query("DELETE FROM photos WHERE id = ?", [photoId]);
@@ -136,7 +138,7 @@ async function findOrCreateMember(profile: KakaoProfile): Promise<number> {
         "SELECT id FROM members WHERE social_type = 'kakao' AND social_id = ?",
         [profile.id]
       );
-      if (again[0]) return again[0].id;
+      if (again[0]) return { id: again[0].id, created: false };
     }
     throw err;
   }

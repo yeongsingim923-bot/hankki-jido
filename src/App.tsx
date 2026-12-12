@@ -13,6 +13,7 @@ import Login from "./pages/Login"
 import MyEdit from "./pages/mypages/MyEdit"
 import NotFound from "./pages/NotFound"
 import { PopupHost } from "./component/Popups"
+import WelcomePopup from "./component/WelcomePopup"
 
 {/*관리자용 */}
 import AdminStoreList from "./pages/admin/AdminStoreList"
@@ -54,6 +55,7 @@ function App() {
 
             {/* 공통 확인 팝업 · 토스트 */}
             <PopupHost />
+            <WelcomePopup />
         </>
     )
 }

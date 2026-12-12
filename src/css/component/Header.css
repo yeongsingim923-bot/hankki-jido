@@ -238,4 +238,9 @@
     header.is-search .header-back {
         display: block;
     }
+
+    /* 모바일 로그인 · 리뷰 쓰기 화면은 헤더 없이 (피그마 11.30 반응형 로그인 · 리뷰 작성: 화면 자체에 X가 있어요) */
+    header.is-login {
+        display: none;
+    }
 }

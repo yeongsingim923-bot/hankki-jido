@@ -40,7 +40,7 @@ function MyEdit() {
     }
 
     async function onLogout() {
-        if (!(await ask({ title: "로그아웃 할까요?", ok: "로그아웃" }))) return
+        if (!(await ask({ title: "로그아웃 할까요?", message: "다시 로그인하면 찜과 리뷰를\n그대로 볼 수 있어요", ok: "로그아웃" }))) return
         if (!(await logout())) {
             notify("로그아웃하지 못했어요")
             return
@@ -50,7 +50,7 @@ function MyEdit() {
     }
 
     async function onWithdraw() {
-        const ok = await ask({ title: "정말 탈퇴할까요?", message: "찜 · 리뷰 · 최근 본 가게가 모두 지워지고 되돌릴 수 없어요", ok: "탈퇴하기", danger: true })
+        const ok = await ask({ title: "정말 탈퇴할까요?", message: "찜과 리뷰가 모두 삭제되고\n되돌릴 수 없어요", ok: "탈퇴하기", danger: true })
         if (!ok) return
         if (!(await withdraw())) {
             notify("탈퇴하지 못했어요")

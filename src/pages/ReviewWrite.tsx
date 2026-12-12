@@ -10,13 +10,14 @@ import StateView from "../component/StateView"
 import { StoreImage } from "../component/GoogleStore"
 import type { Store } from "../data/Dummy"
 
-// 리뷰 쓰기 · 수정 (B가 만든 화면 · 피그마와 맞추기 남음)
+// 리뷰 쓰기 · 수정 (피그마 11.23 리뷰 작성 · 11.30 반응형 리뷰 작성)
 //   /store/가게/review          → 리뷰 쓰기
 //   /store/가게/review?edit=3   → 내 리뷰 3번 수정 (별점 · 내용 · 사진이 채워져요)
 //   별점 5개(문구 5개) · 내용(500자) · 사진 최대 5장
 //   쓰거나 고친 내용이 있으면 나갈 때(취소 · X · 다른 메뉴 · 브라우저 뒤로 가기) "작성을 그만둘까요?"
-//   PC: 가운데 상자 922px · 모바일: 전체 화면(위 회색 막대 + X)
-const STAR_TEXT = ["", "별로예요", "아쉬워요", "괜찮아요", "맛있어요", "최고예요"]
+//   PC: 회색 배경 가운데 상자 922px · 모바일: 전체 화면(위 회색 줄 가운데 제목 + X)
+// 별점 문구: 4점 "좋았어요"는 피그마, 나머지는 B 임시
+const STAR_TEXT = ["", "별로예요", "아쉬워요", "괜찮아요", "좋았어요", "최고예요"]
 
 // 사진 한 장: 이미 올린 사진(old) 또는 새로 고른 사진(new)
 type Photo = { kind: "old"; id: number; url: string } | { kind: "new"; file: File; url: string }
@@ -166,9 +167,10 @@ function ReviewWrite() {
     return (
         <section className="review-write">
             <form className="review-write-box" onSubmit={submit}>
+                {/* 제목: PC는 글자만, 모바일은 위 회색 줄 가운데 + 오른쪽 X */}
                 <div className="review-write-top">
                     <h2>{editId ? "리뷰 수정" : "리뷰 쓰기"}</h2>
-                    <button type="button" className="review-write-close" aria-label="닫기" onClick={leave}>✕</button>
+                    <button type="button" className="review-write-close" aria-label="닫기" onClick={leave}>X</button>
                 </div>
 
                 {/* 가게 */}
@@ -176,68 +178,70 @@ function ReviewWrite() {
                     <StoreImage store={store} className="review-write-store-img" />
                     <div>
                         <strong>{store.name}</strong>
-                        <span>{store.categoryName} · {store.food}</span>
+                        <span>{[store.categoryName, store.food, store.area].filter(Boolean).join(" · ")}</span>
                     </div>
                 </div>
 
-                {/* 별점 */}
+                {/* 1. 별점 */}
                 <fieldset className="review-write-field">
-                    <legend>별점을 골라 주세요</legend>
-                    <div className="review-write-stars" onMouseLeave={() => setHover(0)}>
-                        {[1, 2, 3, 4, 5].map((score) => (
-                            <button
-                                key={score}
-                                type="button"
-                                className={score <= shown ? "on" : ""}
-                                aria-label={`${score}점 ${STAR_TEXT[score]}`}
-                                aria-pressed={rating === score}
-                                onMouseEnter={() => setHover(score)}
-                                onClick={() => setRating(score)}
-                            >
-                                <img src={score <= shown ? "/icon/starIcon.png" : "/icon/starEmptyIcon.png"} alt="" />
-                            </button>
-                        ))}
+                    <legend>1. 별점</legend>
+                    <div className="review-write-rating">
+                        <div className="review-write-stars" onMouseLeave={() => setHover(0)}>
+                            {[1, 2, 3, 4, 5].map((score) => (
+                                <button
+                                    key={score}
+                                    type="button"
+                                    className={score <= shown ? "on" : ""}
+                                    aria-label={`${score}점 ${STAR_TEXT[score]}`}
+                                    aria-pressed={rating === score}
+                                    onMouseEnter={() => setHover(score)}
+                                    onClick={() => setRating(score)}
+                                >
+                                    <img src={score <= shown ? "/icon/starIcon.png" : "/icon/starEmptyIcon.png"} alt="" />
+                                </button>
+                            ))}
+                        </div>
+                        <p className="review-write-star-text">{shown ? `${shown}점 · ${STAR_TEXT[shown]}` : "별점을 골라 주세요"}</p>
                     </div>
-                    <p className="review-write-star-text">{shown ? `${shown}점 · ${STAR_TEXT[shown]}` : " "}</p>
                 </fieldset>
 
-                {/* 내용 */}
+                {/* 2. 리뷰 내용 */}
                 <div className="review-write-field">
-                    <label htmlFor="review-content">리뷰</label>
+                    <label htmlFor="review-content">2. 리뷰 내용</label>
                     <div className="review-write-text">
                         <textarea
                             id="review-content"
                             value={content}
                             maxLength={MAX_REVIEW_LENGTH}
-                            placeholder="음식 맛, 양, 분위기 등 다녀온 경험을 들려주세요"
+                            placeholder="맛, 양, 분위기, 웨이팅은 어땠나요?"
                             onChange={(e) => setContent(e.target.value)}
                         />
-                        <span>{content.length} / {MAX_REVIEW_LENGTH}</span>
+                        <span>{content.length}/{MAX_REVIEW_LENGTH}</span>
                     </div>
                 </div>
 
-                {/* 사진 */}
+                {/* 3. 사진: 첫 칸이 "+ 2/5" 추가 버튼 (모바일은 옆으로 밀어서 보기) */}
                 <div className="review-write-field">
-                    <span className="review-write-label">사진 <small>({photos.length} / {MAX_REVIEW_PHOTOS})</small></span>
+                    <span className="review-write-label">3. 사진</span>
                     <ul className="review-write-photos">
-                        {photos.length < MAX_REVIEW_PHOTOS && (
-                            <li>
-                                <label className="review-write-add">
-                                    <span aria-hidden="true">+</span>
-                                    사진 추가
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        multiple
-                                        hidden
-                                        onChange={(e) => {
-                                            addPhotos(e.target.files)
-                                            e.target.value = "" // 같은 파일을 다시 고를 수 있게
-                                        }}
-                                    />
-                                </label>
-                            </li>
-                        )}
+                        <li>
+                            <label className={photos.length < MAX_REVIEW_PHOTOS ? "review-write-add" : "review-write-add is-full"}>
+                                <span aria-hidden="true">+</span>
+                                <b>{photos.length}/{MAX_REVIEW_PHOTOS}</b>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    multiple
+                                    hidden
+                                    aria-label="사진 추가"
+                                    disabled={photos.length >= MAX_REVIEW_PHOTOS}
+                                    onChange={(e) => {
+                                        addPhotos(e.target.files)
+                                        e.target.value = "" // 같은 파일을 다시 고를 수 있게
+                                    }}
+                                />
+                            </label>
+                        </li>
                         {photos.map((photo, i) => (
                             <li key={photo.url}>
                                 <img src={photo.url} alt={`사진 ${i + 1}`} />
@@ -256,18 +260,27 @@ function ReviewWrite() {
                 </div>
             </form>
 
-            {/* 등록 완료 팝업 */}
+            {/* 등록 완료 팝업 (피그마 11.23 리뷰 작성 - 완료됏을때): X · 가게로 돌아가기는 가게 화면으로 */}
             {done && (
                 <div className="review-done-dim">
                     <div className="review-done" role="dialog" aria-modal="true" aria-labelledby="review-done-title">
+                        <Link to={`/store/${storeId}`} className="review-done-close" aria-label="닫기">X</Link>
+                        <img src="/logo/LogoPin.png" alt="" className="review-done-logo" />
                         <strong id="review-done-title">리뷰가 등록됐어요!</strong>
-                        <p>소중한 리뷰 고마워요{done.photoCount ? ` · 사진 ${done.photoCount}장` : ""}</p>
 
                         <div className="review-done-store">
                             <StoreImage store={store} className="review-done-store-img" />
                             <div>
                                 <strong>{store.name}</strong>
-                                <span>{store.categoryName} · {"★".repeat(rating)}{"☆".repeat(5 - rating)}</span>
+                                <p>
+                                    <span className="review-done-stars" aria-label={`별점 ${rating}점`}>
+                                        {[1, 2, 3, 4, 5].map((score) => (
+                                            <img key={score} src={score <= rating ? "/icon/starIcon.png" : "/icon/starEmptyIcon.png"} alt="" />
+                                        ))}
+                                    </span>
+                                    <b>{rating} 점</b>
+                                    {done.photoCount > 0 && <small>사진 {done.photoCount}장</small>}
+                                </p>
                             </div>
                         </div>
 

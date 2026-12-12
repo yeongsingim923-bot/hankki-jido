@@ -1,118 +1,233 @@
-/* 사진 팝업 (B 임시 모양 → A의 피그마와 맞추기) */
+/* 사진 팝업 (피그마 11.23 가게 상세 - 가게 사진 · 11.30 반응형 가게 사진)
+   PC: 흰 상자 1085px, 큰 사진 768 × 631, 양옆 흐린 사진 102 × 572, 동그란 버튼 88px, 작은 사진 145 × 119
+   모바일: 흰 상자 358px, 큰 사진 252 × 208, 양옆 34 × 189, 버튼 29px, 작은 사진 47 × 39
+   화면이 낮으면 큰 사진 높이를 줄여요 */
 
 .photo-dim {
     position: fixed;
     inset: 0;
-    z-index: 1100;
+    z-index: 1200;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: rgba(0, 0, 0, 0.85);
+    padding: 20px;
+    background: var(--color-dim);
 }
 
 .photo-popup {
+    --main-h: min(631px, calc(100vh - 380px));
     position: relative;
     display: flex;
     flex-direction: column;
-    width: min(1012px, 100%);
-    height: min(760px, 100%);
-    padding: 16px 72px 24px;
-    box-sizing: border-box;
-    color: var(--color-white);
+    width: 1085px;
+    max-width: 100%;
+    max-height: 100%;
+    padding: 39px 0 50px;
+    border-radius: 20px;
+    background: var(--color-bg);
+    overflow: hidden;
 }
 
 .photo-popup-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 40px;
+    padding: 0 42px 0 41px;
 }
 
-.photo-popup-count {
-    font-size: 15px;
-    font-weight: 500;
+.photo-popup-top h2 {
+    font-size: 32px;
+    font-weight: 700;
 }
 
 .photo-popup-close {
-    width: 40px;
-    height: 40px;
-    margin-right: -56px;
     border: 0;
     background: none;
-    color: inherit;
-    font-size: 22px;
-    cursor: pointer;
-}
-
-.photo-popup-stage {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.photo-popup-stage img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    user-select: none;
-}
-
-/* 구글 사진 출처는 사진 아래 가운데 */
-.photo-popup-stage .g-credit {
-    left: 50%;
-    bottom: -22px;
-    transform: translateX(-50%);
-    background: none;
-    font-size: 12px;
-}
-
-.photo-popup-nav {
-    position: absolute;
-    top: 50%;
-    width: 48px;
-    height: 48px;
-    margin-top: -24px;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.15);
-    color: var(--color-white);
     font-size: 32px;
+    font-weight: 700;
     line-height: 1;
     cursor: pointer;
 }
 
-.photo-popup-nav:hover {
-    background: rgba(255, 255, 255, 0.3);
+/* 큰 사진 + 양옆 흐린 사진 */
+.photo-popup-stage {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: var(--main-h);
+    margin-top: 39px;
 }
 
-.photo-popup-nav.is-prev { left: 12px; }
-.photo-popup-nav.is-next { right: 12px; }
+.photo-popup-main {
+    position: relative;
+    width: min(768px, calc(100% - 2 * 170px));
+    height: 100%;
+}
 
-/* 모바일: 화면 가득, 버튼은 사진 위에 작게 */
+.photo-popup-main img {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    object-fit: cover;
+}
+
+.photo-popup-main .g-credit {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+}
+
+.photo-popup-peek {
+    flex: none;
+    width: 102px;
+    height: 90%;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.photo-popup-peek img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(3px);
+    opacity: 0.85;
+}
+
+.photo-popup-peek.is-prev img { object-position: right center; }
+.photo-popup-peek.is-next img { object-position: left center; }
+
+/* 동그란 < > */
+.photo-popup-nav {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 88px;
+    height: 88px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-white);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-text);
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.photo-popup-nav.is-prev { left: 30px; }
+.photo-popup-nav.is-next { right: 29px; }
+
+.photo-popup-count {
+    margin-top: 29px;
+    font-size: 32px;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* 작은 사진 줄 */
+.photo-popup-thumbs {
+    display: flex;
+    gap: 10px;
+    margin: 50px auto 0;
+    padding: 2px 86px;
+    max-width: 100%;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.photo-popup-thumbs li {
+    flex: none;
+}
+
+.photo-popup-thumbs button {
+    display: block;
+    width: 145px;
+    height: 119px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    background: none;
+    overflow: hidden;
+    opacity: 0.55;
+    cursor: pointer;
+}
+
+.photo-popup-thumbs button.is-active {
+    border-color: var(--color-primary);
+    opacity: 1;
+}
+
+.photo-popup-thumbs img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 @media (max-width : 767px){
-    .photo-popup {
-        height: 100%;
-        padding: 12px 16px 32px;
+    .photo-dim {
+        padding: 16px;
     }
 
+    .photo-popup {
+        --main-h: 208px;
+        width: 358px;
+        padding: 16px 0 18px;
+        border-radius: 12px;
+    }
+
+    .photo-popup-top {
+        padding: 0 21px 0 13px;
+    }
+
+    .photo-popup-top h2,
     .photo-popup-close {
-        margin-right: -8px;
+        font-size: 16px;
+    }
+
+    .photo-popup-stage {
+        margin-top: 14px;
+    }
+
+    .photo-popup-main {
+        width: 252px;
+    }
+
+    .photo-popup-peek {
+        width: 34px;
     }
 
     .photo-popup-nav {
-        width: 36px;
-        height: 36px;
-        margin-top: -18px;
-        font-size: 24px;
-        background: rgba(0, 0, 0, 0.55);
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+        width: 29px;
+        height: 29px;
+        font-size: 15px;
     }
 
-    .photo-popup-nav.is-prev { left: 4px; }
-    .photo-popup-nav.is-next { right: 4px; }
+    .photo-popup-nav.is-prev { left: 10px; }
+    .photo-popup-nav.is-next { right: 11px; }
+
+    /* 모바일 피그마에는 "3 / 29"가 없어요 */
+    .photo-popup-count {
+        display: none;
+    }
+
+    .photo-popup-thumbs {
+        gap: 4px;
+        margin-top: 44px;
+        padding: 0 27px;
+    }
+
+    .photo-popup-thumbs button {
+        width: 47px;
+        height: 39px;
+    }
 }
 
 /* 상세: 누를 수 있는 사진 (B 추가) */

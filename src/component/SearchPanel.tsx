@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import { fetchPopular, fetchRecentKeywords, removeRecentKeyword, type PopularKeyword } from "../api/search"
 import { notify } from "./Popups"
 
-// 검색어 창: 헤더 검색창을 누르면 열려요 (B가 만든 임시 모양 → A의 피그마와 맞추기)
+// 검색어 창: 헤더 검색창을 누르면 열려요 (피그마 11.23 검색 창 · 11.30 반응형 검색창)
 //   PC: 검색창 바로 아래 + 뒤 화면 어둡게 · 모바일: 검색창 아래 전체
 //   최근 검색어(로그인했을 때만, X로 하나 · 전체 삭제) · 지금 많이 찾는 검색어 1~10위(▲ ▼ NEW)
 //   검색어를 누르면 바로 검색, 어두운 곳 · Esc로 닫기
@@ -39,12 +39,12 @@ function SearchPanel({ anchor, onPick, onClose }: Props) {
         setRecent((prev) => (word ? (prev ?? []).filter((item) => item !== word) : []))
     }
 
-    // 순위 변동: ▲ 올라감 · ▼ 내려감 · NEW 새로 들어옴 · - 그대로
+    // 순위 변동: ▲ 2 올라감 · ▼ 1 내려감 · NEW 새로 들어옴 · 그대로면 표시 없음 (피그마)
     function change(item: PopularKeyword) {
         if (item.prevRank == null) return <span className="kw-new">NEW</span>
-        if (item.prevRank > item.rank) return <span className="kw-up" aria-label={`${item.prevRank - item.rank}계단 올라감`}>▲</span>
-        if (item.prevRank < item.rank) return <span className="kw-down" aria-label={`${item.rank - item.prevRank}계단 내려감`}>▼</span>
-        return <span className="kw-same" aria-label="그대로">-</span>
+        if (item.prevRank > item.rank) return <span className="kw-up" aria-label={`${item.prevRank - item.rank}계단 올라감`}>▲ {item.prevRank - item.rank}</span>
+        if (item.prevRank < item.rank) return <span className="kw-down" aria-label={`${item.rank - item.prevRank}계단 내려감`}>▼ {item.rank - item.prevRank}</span>
+        return null
     }
 
     return (
@@ -91,7 +91,7 @@ function SearchPanel({ anchor, onPick, onClose }: Props) {
                             {popular.map((item) => (
                                 <li key={item.keyword}>
                                     <button type="button" onClick={() => onPick(item.keyword)}>
-                                        <b>{item.rank}</b>
+                                        <b className={item.rank <= 3 ? `kw-rank rank-${item.rank}` : "kw-rank"}>{item.rank}</b>
                                         <span className="kw-text">{item.keyword}</span>
                                         {change(item)}
                                     </button>

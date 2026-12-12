@@ -1,14 +1,153 @@
-/* 로그인 화면 (임시 디자인: A님 디자인 붙이기 전까지) */
-.login { padding: 80px 0 120px; }
-.login .inner { max-width: 360px; margin: 0 auto; padding: 0 20px; text-align: center; }
-.login-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
-.login-desc { color: #666; margin-bottom: 32px; }
-.login-error { color: #d93025; font-size: 14px; margin-bottom: 16px; }
-.login-kakao {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    width: 100%; height: 52px; border-radius: 12px;
-    background: #FEE500; color: rgba(0, 0, 0, 0.85);
-    font-size: 16px; font-weight: 600; text-decoration: none;
+/* 로그인 · 회원가입 (피그마 11.23 로그인 / 회원가입 · 11.30 반응형 로그인)
+   PC: 회색 배경 가운데 흰 상자 686 × 684, 버튼 449 × 90
+   모바일: 전체 화면, 위 로고 94 × 124, 버튼 358 × 68 */
+
+.login {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: calc(100vh - 110px);
+    padding: 186px 20px 120px;
+    background: var(--color-bg-gray);
 }
-.login-kakao img { width: 20px; height: 20px; object-fit: contain; }
-.login-note { color: #999; font-size: 13px; margin-top: 12px; }
+
+.login-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 686px;
+    max-width: 100%;
+    min-height: 684px;
+    padding: 60px 40px 66px;
+    border-radius: 16px;
+    background: var(--color-bg);
+    text-align: center;
+}
+
+.login-close {
+    position: absolute;
+    top: 27px;
+    right: 33px;
+    border: 0;
+    background: none;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* 로고는 모바일에서만 */
+.login-logo {
+    display: none;
+}
+
+.login-title {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.login-error {
+    margin-top: 16px;
+    font-size: 15px;
+    color: var(--color-like);
+}
+
+.login-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 449px;
+    max-width: 100%;
+    margin-top: 54px;
+}
+
+.login-btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 31px;
+    height: 90px;
+    border: 1px solid var(--color-border-dark);
+    border-radius: 12px;
+    font-size: 24px;
+    color: var(--color-text);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.login-btn img {
+    width: 49px;
+    height: 49px;
+    object-fit: contain;
+}
+
+.login-btn.is-kakao { background: var(--color-kakao); }
+.login-btn.is-naver { background: var(--color-naver); }
+.login-btn.is-google { background: var(--color-white); }
+
+.login-skip {
+    margin-top: auto;
+    padding-top: 74px;
+    border: 0;
+    background: none;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-text-sub);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+@media (max-width : 767px){
+    .login {
+        min-height: 0;
+        padding: 0;
+        background: var(--color-bg);
+    }
+
+    .login-box {
+        min-height: 0;
+        padding: 74px 16px 64px;
+        border-radius: 0;
+    }
+
+    .login-close {
+        top: 19px;
+        right: 16px;
+        font-size: 22px;
+    }
+
+    .login-logo {
+        display: block;
+        width: 94px;
+        height: 124px;
+        margin-bottom: 40px;
+    }
+
+    .login-title {
+        font-size: 22px;
+    }
+
+    .login-btns {
+        gap: 13px;
+        width: 100%;
+        margin-top: 40px;
+    }
+
+    .login-btn {
+        gap: 51px;
+        height: 68px;
+        font-size: 16px;
+    }
+
+    .login-btn img {
+        width: 35px;
+        height: 35px;
+    }
+
+    .login-skip {
+        padding-top: 37px;
+    }
+}

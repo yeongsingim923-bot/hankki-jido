@@ -44,7 +44,7 @@ function StoreDetail() {
     const [reviewList, setReviewList] = useState<StoreReview[]>([])
 
     // 사진 팝업 (null이면 닫힘): 어떤 사진들을 몇 번째부터
-    const [viewer, setViewer] = useState<{ photos: PopupPhoto[]; start: number } | null>(null)
+    const [viewer, setViewer] = useState<{ photos: PopupPhoto[]; start: number; heading?: string } | null>(null)
     const [sharing, setSharing] = useState(false)
 
     // 메뉴 펼치기, 리뷰 전체 보기
@@ -327,7 +327,7 @@ function StoreDetail() {
                                                     <button
                                                         type="button"
                                                         aria-label={`${review.nickname}님 리뷰 사진 ${i + 1} 크게 보기`}
-                                                        onClick={() => setViewer({ photos: review.images.map((url) => ({ url })), start: i })}
+                                                        onClick={() => setViewer({ photos: review.images.map((url) => ({ url })), start: i, heading: "리뷰 사진" })}
                                                     >
                                                         <img src={src} alt="" />
                                                     </button>
@@ -352,14 +352,15 @@ function StoreDetail() {
                     <SharePopup
                         name={store.name}
                         image={photos[0]}
-                        info={`${store.categoryName} · ${detail.address}`}
+                        rating={store.rating}
+                        info={[store.categoryName, store.food, detail.address].filter(Boolean).join(" · ")}
                         url={window.location.origin + `/store/${store.id}`}
                         onClose={() => setSharing(false)}
                     />
                 )}
 
                 {/* 사진 팝업 */}
-                {viewer && <PhotoPopup photos={viewer.photos} start={viewer.start} title={store.name} onClose={() => setViewer(null)} />}
+                {viewer && <PhotoPopup photos={viewer.photos} start={viewer.start} title={store.name} heading={viewer.heading} onClose={() => setViewer(null)} />}
 
                 {/* 모바일 아래 버튼 */}
                 <div className="detail-bottom">
