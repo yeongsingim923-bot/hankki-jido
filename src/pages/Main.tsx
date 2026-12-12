@@ -4,21 +4,26 @@ import { categories, type Store } from "../data/Dummy"
 import { fetchStores, shortArea } from "../api/stores"
 import "../css/pages/Main.css"
 import { StoreImage } from "../component/GoogleStore"
+import LocationPopup from "../component/LocationPopup"
 
 function Main() {
 
     // 이번 주 TOP 8 (지역 랭킹순) · 지역은 서버가 정해요 (로그인 회원의 기본 지역, 없으면 성내1동)
     const [stores, setStores] = useState<Store[]>([])
     const [areaName, setAreaName] = useState("")
+    const [areaFull, setAreaFull] = useState("") // "대구 중구 성내1동" (팝업에 보여줘요)
+    const [popup, setPopup] = useState(false)
+    const [areaVersion, setAreaVersion] = useState(0) // 지역을 바꾸면 1씩 올려서 다시 불러와요
 
     useEffect(() => {
         fetchStores({ sort: "rank" })
             .then((result) => {
                 setStores(result.stores)
                 setAreaName(shortArea(result.region.name))
+                setAreaFull(result.region.name ?? "")
             })
             .catch(() => setStores([]))
-    }, [])
+    }, [areaVersion])
     return(
         <>
            <section className="main-category">
@@ -26,7 +31,7 @@ function Main() {
                     <div className="main-category-top">
                         <h2>카테고리</h2>
 
-                        <button type="button" className="location-btn">
+                        <button type="button" className="location-btn" onClick={() => setPopup(true)}>
                             <img src="/icon/map-pinIcon.png" alt="" />
                             <span className="location-name">{areaName}</span>
                             <span className="location-text">위치 변경하기</span>
@@ -79,6 +84,15 @@ function Main() {
                     </ul>
                 </div>
             </section>
+
+            {/* 위치 변경 팝업 */}
+            {popup && (
+                <LocationPopup
+                    current={areaFull}
+                    onClose={() => setPopup(false)}
+                    onChange={() => setAreaVersion((v) => v + 1)}
+                />
+            )}
         </>
     )
 }

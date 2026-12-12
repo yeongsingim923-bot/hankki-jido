@@ -1,5 +1,6 @@
 // 전환 장치: 서버가 보낸 가게 정보 → A의 화면이 쓰는 모양(Dummy.tsx의 Store)
 import { categories, type Store, type StoreStatus } from "../data/Dummy"
+import { getArea, rememberArea } from "./regions"
 
 // 서버 목록(/api/stores)이 보내는 가게 한 줄 (찜 · 최근 본 가게 목록은 ?가 붙은 칸이 없어요)
 export type StoreRow = {
@@ -50,12 +51,24 @@ export function shortArea(name: string | null | undefined) {
 }
 
 // 가게 목록 불러오기 (예: { sort: "rank" })
-//   지역(area)을 안 보내면 서버가 로그인 회원의 기본 지역, 없으면 성내1동으로 골라요
+//   지역: 위치 변경 팝업에서 고른 지역(브라우저 저장)을 보내요.
+//         없으면 서버가 로그인 회원의 기본 지역, 그것도 없으면 성내1동으로 골라요
+//   거리순 기준: "현재 위치"로 고른 지역이면 그 좌표, 아니면 서버가 지역 가운데로
 //   region: 서버가 고른 지역 { code: 행정동 코드, name: "대구 중구 성내1동" }
 export async function fetchStores(params: Record<string, string>) {
-  const res = await fetch(`/api/stores?${new URLSearchParams(params)}`)
+  const area = getArea()
+  const query: Record<string, string> = { ...params }
+  if (area) {
+    query.area = area.code
+    if (area.lat != null && area.lng != null) {
+      query.lat = String(area.lat)
+      query.lng = String(area.lng)
+    }
+  }
+  const res = await fetch(`/api/stores?${new URLSearchParams(query)}`)
   if (!res.ok) throw new Error("가게 목록을 불러오지 못했어요")
   const data: { page: number; total: number; region: { code: string; name: string | null }; items: StoreRow[] } =
     await res.json()
+  if (data.region.name) rememberArea({ code: data.region.code, name: data.region.name })
   return { total: data.total, region: data.region, stores: data.items.map(toStore) }
 }

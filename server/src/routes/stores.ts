@@ -23,6 +23,7 @@ function apiFailed(res: any, err: unknown) {
 
 // ① 가게 목록 · 검색
 //   GET /api/stores?area=27110565&category=한식&q=국밥&sort=rank&lat=35.869&lng=128.596&page=1
+//   lat · lng: 거리 기준 위치 (안 보내면 지역 가운데 기준)
 //   area : 행정동 코드 (안 보내면 로그인 회원의 기본 지역, 없으면 성내1동)
 //   q    : 검색어 (가게 이름 · 세부 업종 · 메뉴 이름에서 찾아요)
 //   sort : rank(랭킹순) · rating(평점순) · distance(거리순) · accuracy(정확도순)
@@ -44,10 +45,6 @@ storesRouter.get("/", async (req, res) => {
     res.status(400).json({ message: "정렬 기준이 올바르지 않아요" });
     return;
   }
-  if (sort === "distance" && !hasLocation) {
-    res.status(400).json({ message: "거리순은 위치가 필요해요" });
-    return;
-  }
   if (sort === "accuracy" && !q) {
     res.status(400).json({ message: "정확도순은 검색어가 필요해요" });
     return;
@@ -61,6 +58,16 @@ storesRouter.get("/", async (req, res) => {
     if (apiFailed(res, err)) return;
     throw err;
   }
+
+  // 거리 기준점: 보낸 위치, 없으면 지역 가게들의 가운데 (동 이름으로 지역을 고른 경우)
+  const origin = hasLocation
+    ? { lat, lng }
+    : stores.length
+      ? {
+          lat: stores.reduce((sum, s) => sum + s.lat, 0) / stores.length,
+          lng: stores.reduce((sum, s) => sum + s.lng, 0) / stores.length,
+        }
+      : { lat: 0, lng: 0 };
 
   if (q && page === 1) await saveSearchLog(q, memberId);
 
@@ -81,7 +88,7 @@ storesRouter.get("/", async (req, res) => {
   // 정렬 (평점 · 랭킹은 우리 DB 숫자, 리뷰가 없는 가게는 뒤로)
   const stats = await getRegionStats(area);
   const st = (s: ApiStore) => stats.get(s.id) ?? NO_STATS;
-  const dist = (s: ApiStore) => (hasLocation ? distanceM(lat, lng, s.lat, s.lng) : 0);
+  const dist = (s: ApiStore) => distanceM(origin.lat, origin.lng, s.lat, s.lng);
   const tie = (a: ApiStore, b: ApiStore) => dist(a) - dist(b) || a.name.localeCompare(b.name, "ko");
   const score = (s: ApiStore) => {
     const n = s.name.toLowerCase();

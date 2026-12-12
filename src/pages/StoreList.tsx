@@ -5,10 +5,11 @@ import { StoreImage, StoreStatusBadge } from "../component/GoogleStore"
 import { useEffect, useRef, useState } from "react"
 import { fetchStores, shortArea } from "../api/stores"
 import { setFavorite } from "../api/favorites"
+import LocationPopup from "../component/LocationPopup"
 
 
-// 지역은 서버가 정해요 (로그인 회원의 기본 지역, 없으면 성내1동)
-const HERE = { lat: "35.8693", lng: "128.5958" } // 임시: 거리순 기준 위치 (성내1동 · 동성로 근처), 위치 기능을 붙이기 전까지
+// 지역: 위치 변경 팝업에서 고른 지역 (처음엔 로그인 회원의 기본 지역, 없으면 성내1동)
+// 거리순 기준: "현재 위치"로 고른 좌표, 아니면 지역 가운데 (api/stores.ts)
 
 // 정렬 버튼 (화면 글자 · 서버에 보내는 값)
 const SORTS = [
@@ -27,6 +28,9 @@ function StoreList() {
     const [list, setList] = useState<Store[]>([])
     const [total, setTotal] = useState(0)
     const [areaName, setAreaName] = useState("")
+    const [areaFull, setAreaFull] = useState("") // "대구 중구 성내1동" (팝업에 보여줘요)
+    const [popup, setPopup] = useState(false)
+    const [areaVersion, setAreaVersion] = useState(0) // 지역을 바꾸면 1씩 올려서 다시 불러와요
 
     
     // 무한 스크롤: 지금까지 불러온 페이지(20개씩), 불러오는 중인지, 목록 맨 아래 표시
@@ -38,7 +42,7 @@ function StoreList() {
     // page번째 20개 불러오기 (1페이지면 새로, 2페이지부터는 아래에 이어 붙이기)
     function load(nextPage: number) {
         const id = ++requestId.current
-        const params: Record<string, string> = { sort, ...HERE, page: String(nextPage) }
+        const params: Record<string, string> = { sort, page: String(nextPage) }
         if (current) params.category = current.name // 서버에는 "한식"처럼 한글로 보내요
         setLoading(true)
         fetchStores(params)
@@ -47,6 +51,7 @@ function StoreList() {
                 setList((prev) => (nextPage === 1 ? result.stores : [...prev, ...result.stores]))
                 setTotal(result.total)
                 setAreaName(shortArea(result.region.name))
+                setAreaFull(result.region.name ?? "")
                 setPage(nextPage)
             })
             .catch(() => {
@@ -64,7 +69,7 @@ function StoreList() {
     // 카테고리나 정렬이 바뀌면 1페이지부터 다시
     useEffect(() => {
         load(1)
-    }, [category, sort])
+    }, [category, sort, areaVersion])
 
     // 목록 맨 아래가 화면에 보이면 다음 20개
     const hasMore = list.length < total
@@ -105,7 +110,7 @@ function StoreList() {
                     </div>
 
                     {/* 위치 변경 */}
-                    <button type="button" className="location-btn">
+                    <button type="button" className="location-btn" onClick={() => setPopup(true)}>
                         <img src="/icon/map-pinIcon.png" alt="" />
                         <span className="location-name">{areaName}</span>
                         <span className="location-text">위치 변경하기</span>
@@ -193,6 +198,15 @@ function StoreList() {
                 </ol>
                 {/* 무한 스크롤: 이 칸이 화면에 보이면 다음 20개를 불러와요 */}
                 <div ref={bottomRef} />
+
+                {/* 위치 변경 팝업 */}
+                {popup && (
+                    <LocationPopup
+                        current={areaFull}
+                        onClose={() => setPopup(false)}
+                        onChange={() => setAreaVersion((v) => v + 1)}
+                    />
+                )}
             </div>
         </section>
     )

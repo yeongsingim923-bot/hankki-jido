@@ -205,8 +205,9 @@ CREATE TABLE recent_views (
 CREATE TABLE recent_locations (
   id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
   member_id   INT UNSIGNED NOT NULL,
-  name        VARCHAR(100) NOT NULL,                -- 예: 대구 중구 동성로
-  location    POINT        NOT NULL,
+  name        VARCHAR(100) NOT NULL,                -- 예: 대구 중구 성내1동
+  adong_cd    CHAR(8)      NULL,                    -- 행정동 코드 (위치 변경 팝업에서 고른 지역)
+  location    POINT        NULL,                    -- 현재 위치로 골랐을 때만 좌표
   set_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_member_set (member_id, set_at),
