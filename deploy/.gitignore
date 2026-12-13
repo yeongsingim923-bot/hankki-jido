@@ -1,0 +1,5 @@
+# 실제 설정 · 만들어진 배포 파일은 Git에 올리지 않아요
+.env
+*.env
+!.env.example
+out/

@@ -1,0 +1,36 @@
+# 한끼지도 (카페24)
+#   1) /api/... 요청은 proxy.php가 NAS 서버로 넘겨요
+#   2) /store/... · /mypage 같은 화면 주소로 바로 들어와도 index.html을 보여 줘요 (React가 화면을 그려요)
+
+RewriteEngine On
+
+# HTTPS로만 열기 (위치 기능에 필요): 카페24에서 SSL 인증서를 켠 뒤 아래 두 줄 앞의 #을 지워요
+# RewriteCond %{HTTPS} !=on
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+RewriteRule ^api/ proxy.php [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+# 빌드 파일(/assets)은 이름에 내용 번호가 붙어 있어서 오래 기억해도 돼요 (다시 들어올 때 빨라요)
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# 안내 문서(README.md)와 설정 파일은 인터넷에서 열리지 않게
+<FilesMatch "(\.md|\.user\.ini)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
