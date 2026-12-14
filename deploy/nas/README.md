@@ -50,7 +50,7 @@ cp .env.example .env
 | `NODE_ENV` | `production` (꼭. 개발용 임시 로그인 `/api/dev`가 꺼져요) |
 | `PORT` | `4002` (proxy.php의 주소와 같게) |
 | `DB_HOST` | 이 서버가 DB와 같은 NAS에 있으면 보통 `localhost` 또는 `127.0.0.1` |
-| `KAKAO_REDIRECT_URI` | `https://카페24도메인/api/auth/kakao/callback` |
+| `KAKAO_REDIRECT_URI` | `https://카페24도메인/api/auth/kakao/callback` (카페24 주소가 정해지기 전에는 **비워 둬도 서버는 열려요** · 아래 참고) |
 | `SESSION_SECRET` | 긴 임의 문자열 (개발 PC와 달라도 돼요) |
 
 빈 칸이 없는지만 확인 (값은 출력하지 않기):
@@ -58,6 +58,11 @@ cp .env.example .env
 ```sh
 grep -E '^[A-Z_]+=$' .env || echo "빈 칸 없음"
 ```
+
+> **카카오 로그인 · 관리자 설정 없이도 서버는 열려요.** `KAKAO_REDIRECT_URI` · `ADMIN_ID` · `ADMIN_PASSWORD_HASH`가 비어 있어도 서버는 켜지고, 가게 목록 · 검색 · 상세는 돼요.
+> 안 되는 건 **카카오 로그인 버튼**(누르면 로그인 화면으로 돌아오고 기록에 `.env에 KAKAO_REDIRECT_URI을 넣어 주세요`)과 **관리자 로그인**뿐이에요.
+> 그래서 순서는 NAS 서버 켜기 → 카페24 올리기 → 카페24 주소가 정해지면 `KAKAO_REDIRECT_URI`를 넣고 `pm2 restart hankki-jido` → 카카오 디벨로퍼스에 같은 주소 등록.
+> 위 빈 칸 확인에서 이 세 줄이 나오는 건 괜찮아요. 서버가 꼭 필요로 하는 건 `SESSION_SECRET`과 DB · 상권정보 키예요.
 
 ## 3. 설치
 
@@ -90,6 +95,7 @@ curl -s "localhost:4002/api/stores?area=47111525&sort=rank" | head -c 200       
 | `.env에 SESSION_SECRET을 넣어 주세요` | `.env`가 이 폴더에 있는지, 이 폴더에서 실행했는지 (`.env`는 지금 폴더에서 읽어요) |
 | DB 연결 오류 (ECONNREFUSED · Access denied) | `DB_HOST` · `DB_PORT` · 계정. NAS 안에서는 `localhost`, MariaDB가 그 계정의 접속을 허용하는지 |
 | `/api/stores`가 502 | 상권정보 API 키(`DATA_GO_KR_KEY`), NAS에서 인터넷이 되는지 |
+| 카카오 로그인만 안 되고 기록에 `.env에 KAKAO_REDIRECT_URI을 넣어 주세요` | 정상이에요 (서버 고장 아님). 카페24 주소가 정해지면 넣고 다시 켜요 |
 | 포트 사용 중 (EADDRINUSE) | 이미 켜진 서버가 있는지 (`pm2 list`), 다른 프로그램이 4002번을 쓰는지 |
 
 ## 5. 계속 켜 두기 (꺼져도 다시 켜지게)
