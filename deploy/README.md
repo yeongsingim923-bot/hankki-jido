@@ -3,7 +3,7 @@
 화면은 **카페24**(웹 호스팅)에, API 서버는 **NAS**에 올려요. 카페24의 `proxy.php`가 `/api/...` 요청을 NAS 서버로 넘겨요.
 
 ```
-브라우저 → 카페24 (화면 + proxy.php) ── /api ──▶ NAS (Express :3000) → MariaDB (NAS)
+브라우저 → 카페24 (화면 + proxy.php) ── /api ──▶ NAS (Express :4002) → MariaDB (NAS)
 ```
 
 ## 폴더

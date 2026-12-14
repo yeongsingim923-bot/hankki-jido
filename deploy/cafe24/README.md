@@ -9,7 +9,7 @@
 - 한끼지도(맛집 지도 웹)의 **화면**이에요. React로 만든 빌드 결과라 PHP · Node 설치 없이 파일만 올리면 돼요.
 - `/api/...` 요청만 `proxy.php`가 NAS 서버로 넘겨요.
   ```
-  브라우저 → 카페24(이 폴더) ── /api/... ──▶ proxy.php ──▶ NAS 서버(:3000)
+  브라우저 → 카페24(이 폴더) ── /api/... ──▶ proxy.php ──▶ NAS 서버(:4002)
   ```
 
 | 파일 | 내용 |
@@ -32,10 +32,10 @@
 `proxy.php` 맨 위:
 
 ```php
-const API_BASE = 'http://NAS주소를-넣어-주세요:3000';
+const API_BASE = 'http://NAS주소를-넣어-주세요:4002';
 ```
 
-→ NAS 서버에 밖에서 닿는 주소로 바꿔요 (끝에 `/` 없이). 예: `http://123.45.67.89:3000`, `http://mynas.example.com:3000`
+→ NAS 서버에 밖에서 닿는 주소로 바꿔요 (끝에 `/` 없이). 예: `http://123.45.67.89:4002`, `http://mynas.example.com:4002`
 - 먼저 NAS 밖(휴대폰 LTE 등)에서 `그주소/api/health`가 `{"ok":true}`인지 확인 (`2_NAS_서버/README.md` 6번).
 
 ## 2. 카페24에 올리기
@@ -86,7 +86,7 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://도메인/api/a
 
 | 증상 | 원인 · 할 일 |
 | --- | --- |
-| `/api/health`가 502 "서버에 연결하지 못했어요" | `API_BASE` 주소 · 포트, NAS 서버가 켜져 있는지, 포트 포워딩 · 방화벽. 카페24에서 외부 3000번 접속이 막혔으면 NAS 쪽 포트를 80/443/8080 등으로 바꿔 보기 |
+| `/api/health`가 502 "서버에 연결하지 못했어요" | `API_BASE` 주소 · 포트, NAS 서버가 켜져 있는지, 포트 포워딩 · 방화벽. 카페24에서 외부 4002번 접속이 막혔으면 NAS 쪽 포트를 80/443/8080 등으로 바꿔 보기 |
 | `/api/health`가 404 또는 화면 HTML이 나옴 | `.htaccess`가 안 올라갔거나 적용 안 됨 (숨김 파일), `proxy.php` 위치(맨 위인지) |
 | 상세에서 새로고침하면 404 | `.htaccess` 누락 |
 | 로그인했는데 새로고침하면 풀림 | 쿠키가 안 넘어옴: proxy.php의 Set-Cookie 전달 확인, http/https 섞어 쓰는지 |

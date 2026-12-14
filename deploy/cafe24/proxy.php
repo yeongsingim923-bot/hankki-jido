@@ -5,8 +5,8 @@
 //   넘기는 것: 방법(GET · POST · PUT · PATCH · DELETE), 주소 뒤 ?값, 쿠키(로그인), 보내는 내용(JSON · 사진)
 //   돌려주는 것: 상태 번호, 쿠키(Set-Cookie), 이동(Location: 카카오 로그인), 사진 같은 파일
 
-// ▼ NAS 서버 주소: 끝에 / 없이 (예: http://123.45.67.89:3000 또는 http://my.nas.com:3000)
-const API_BASE = 'http://NAS주소를-넣어-주세요:3000';
+// ▼ NAS 서버 주소: 끝에 / 없이 (예: http://123.45.67.89:4002 또는 http://my.nas.com:4002)
+const API_BASE = 'http://NAS주소를-넣어-주세요:4002';
 
 // 첫 방문 동네는 상권정보를 받아 오느라 4초쯤 걸릴 수 있어서 넉넉하게
 const TIMEOUT_SECONDS = 30;

@@ -5,10 +5,10 @@
 
 ## 이 폴더는 무엇인가요
 
-- 한끼지도(맛집 지도 웹)의 **API 서버**예요. Node.js + Express, 3000번 포트.
+- 한끼지도(맛집 지도 웹)의 **API 서버**예요. Node.js + Express, 4002번 포트.
 - 화면은 카페24에 따로 올라가 있고, 카페24의 `proxy.php`가 `/api/...` 요청을 이 서버로 넘겨요.
   ```
-  브라우저 → 카페24(화면 + proxy.php) → 이 서버(NAS:3000) → MariaDB(NAS)
+  브라우저 → 카페24(화면 + proxy.php) → 이 서버(NAS:4002) → MariaDB(NAS)
   ```
 - 가게 정보는 공공데이터 상권정보 API에서 받아 오고, DB에는 우리 데이터(회원 · 리뷰 · 찜 · 사진 등)만 있어요.
 
@@ -48,7 +48,7 @@ cp .env.example .env
 | 이름 | 배포용 값 |
 | --- | --- |
 | `NODE_ENV` | `production` (꼭. 개발용 임시 로그인 `/api/dev`가 꺼져요) |
-| `PORT` | `3000` (proxy.php의 주소와 같게) |
+| `PORT` | `4002` (proxy.php의 주소와 같게) |
 | `DB_HOST` | 이 서버가 DB와 같은 NAS에 있으면 보통 `localhost` 또는 `127.0.0.1` |
 | `KAKAO_REDIRECT_URI` | `https://카페24도메인/api/auth/kakao/callback` |
 | `SESSION_SECRET` | 긴 임의 문자열 (개발 PC와 달라도 돼요) |
@@ -74,13 +74,13 @@ npm ci --omit=dev
 NODE_ENV=production node dist/index.js
 ```
 
-`서버 실행: http://localhost:3000`이 나오면 성공. 다른 터미널에서:
+`서버 실행: http://localhost:4002`이 나오면 성공. 다른 터미널에서:
 
 ```sh
-curl -s localhost:3000/api/health                      # {"ok":true}
-curl -s -o /dev/null -w "%{http_code}\n" localhost:3000/api/dev/login/1   # 404 (개발용 로그인 꺼짐)
-curl -s "localhost:3000/api/regions?q=%EC%83%81%EB%8C%80%EB%8F%99" | head -c 200   # 상대동 목록
-curl -s "localhost:3000/api/stores?area=47111525&sort=rank" | head -c 200        # 포항 상대동 가게
+curl -s localhost:4002/api/health                      # {"ok":true}
+curl -s -o /dev/null -w "%{http_code}\n" localhost:4002/api/dev/login/1   # 404 (개발용 로그인 꺼짐)
+curl -s "localhost:4002/api/regions?q=%EC%83%81%EB%8C%80%EB%8F%99" | head -c 200   # 상대동 목록
+curl -s "localhost:4002/api/stores?area=47111525&sort=rank" | head -c 200        # 포항 상대동 가게
 ```
 
 확인했으면 Ctrl+C로 끄고 5번으로.
@@ -90,7 +90,7 @@ curl -s "localhost:3000/api/stores?area=47111525&sort=rank" | head -c 200       
 | `.env에 SESSION_SECRET을 넣어 주세요` | `.env`가 이 폴더에 있는지, 이 폴더에서 실행했는지 (`.env`는 지금 폴더에서 읽어요) |
 | DB 연결 오류 (ECONNREFUSED · Access denied) | `DB_HOST` · `DB_PORT` · 계정. NAS 안에서는 `localhost`, MariaDB가 그 계정의 접속을 허용하는지 |
 | `/api/stores`가 502 | 상권정보 API 키(`DATA_GO_KR_KEY`), NAS에서 인터넷이 되는지 |
-| 포트 사용 중 (EADDRINUSE) | 이미 켜진 서버가 있는지 (`pm2 list`), 다른 프로그램이 3000번을 쓰는지 |
+| 포트 사용 중 (EADDRINUSE) | 이미 켜진 서버가 있는지 (`pm2 list`), 다른 프로그램이 4002번을 쓰는지 |
 
 ## 5. 계속 켜 두기 (꺼져도 다시 켜지게)
 
@@ -108,8 +108,8 @@ pm2 logs hankki-jido # 기록 보기
 
 ## 6. 카페24에서 닿게 하기
 
-- 카페24 서버가 이 NAS의 3000번에 접속할 수 있어야 해요: 공유기 포트 포워딩(외부 포트 → NAS 3000), NAS 방화벽에서 3000번 허용.
-- 확인: NAS 밖(휴대폰 LTE 등)에서 `http://NAS공인주소:3000/api/health` → `{"ok":true}`
+- 카페24 서버가 이 NAS의 4002번에 접속할 수 있어야 해요: 공유기 포트 포워딩(외부 포트 → NAS 4002), NAS 방화벽에서 4002번 허용.
+- 확인: NAS 밖(휴대폰 LTE 등)에서 `http://NAS공인주소:4002/api/health` → `{"ok":true}`
 - 이 주소를 카페24 `proxy.php` 맨 위 `API_BASE`에 넣어요 (`1_카페24_화면/README.md`).
 
 ## 7. 업데이트할 때
