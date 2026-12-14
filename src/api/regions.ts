@@ -128,3 +128,34 @@ export function locateArea(): Promise<Area | "denied" | null> {
     )
   })
 }
+
+// 내 위치 (거리순에서 "여기서 몇 m"를 보여 주려고) (12-14)
+//   ① "현재 위치"로 고른 지역이면 그 좌표 ② 10분 안에 받은 위치 ③ 브라우저 위치 권한으로 새로 받기
+//   거절 · 실패하면 null (서버가 지역 가운데 기준으로 정렬하고 거리는 보여 주지 않아요)
+//   위치는 이 브라우저 탭(sessionStorage)에만 잠깐 두고 서버에 저장하지 않아요
+export type Position = { lat: number; lng: number }
+const POS_KEY = "hankki.myPosition"
+const POS_TTL = 10 * 60 * 1000
+
+export function getMyPosition(): Promise<Position | null> {
+  const area = getArea()
+  if (area?.lat != null && area.lng != null) return Promise.resolve({ lat: area.lat, lng: area.lng })
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(POS_KEY) ?? "null") as (Position & { at: number }) | null
+    if (saved && Date.now() - saved.at < POS_TTL) return Promise.resolve({ lat: saved.lat, lng: saved.lng })
+  } catch {
+    // 저장 값이 깨졌으면 새로 받아요
+  }
+  if (!navigator.geolocation) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const pos = { lat: p.coords.latitude, lng: p.coords.longitude }
+        sessionStorage.setItem(POS_KEY, JSON.stringify({ ...pos, at: Date.now() }))
+        resolve(pos)
+      },
+      () => resolve(null),
+      { timeout: 10000, maximumAge: POS_TTL }
+    )
+  })
+}

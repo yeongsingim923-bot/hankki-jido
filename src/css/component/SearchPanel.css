@@ -181,3 +181,55 @@
         font-size: 12px;
     }
 }
+
+/* 자동 완성 (글자를 치는 동안, B 임시 모양 12-14) */
+.search-panel-suggest ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.search-panel-suggest li button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 0;
+    font-size: 16px;
+    text-align: left;
+}
+
+.search-panel-suggest li img {
+    width: 16px;
+    flex: none;
+    opacity: 0.6;
+}
+
+.search-panel-suggest .kw-text {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.search-panel-suggest .kw-text b {
+    color: var(--color-primary);
+    font-weight: 700;
+}
+
+.search-panel-suggest small {
+    flex: none;
+    font-size: 12px;
+    color: var(--color-text-light);
+}
+
+@media (max-width: 767px) {
+    .search-panel-suggest li {
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .search-panel-suggest li button {
+        padding: 13px 0;
+        font-size: 15px;
+    }
+}

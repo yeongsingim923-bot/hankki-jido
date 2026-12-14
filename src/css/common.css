@@ -30,6 +30,8 @@
     /* 포인트 */
     --color-star: #FFC107;
     --color-star-empty: #DDDDD8;
+    --color-score: #DFFF52;        /* 가게 상세 별점 현황 막대 (피그마) */
+    --color-score-empty: #D9D9D9;  /* 별점 현황 막대의 빈 부분 */
     --color-like: #E8211A;
 
     /* 순위 */

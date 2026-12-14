@@ -5,6 +5,8 @@ import { categories, type Store } from "../data/Dummy"
 import { StoreImage, StoreStatusBadge } from "../component/GoogleStore"
 import { useEffect, useRef, useState } from "react"
 import { fetchStores, shortArea } from "../api/stores"
+import { getMyPosition } from "../api/regions"
+import { distanceText } from "../api/search"
 import { setFavorite } from "../api/favorites"
 import LocationPopup from "../component/LocationPopup"
 import StateView from "../component/StateView"
@@ -12,7 +14,7 @@ import { notify } from "../component/Popups"
 
 
 // 지역: 위치 변경 팝업에서 고른 지역 (처음엔 로그인 회원의 기본 지역, 없으면 성내1동)
-// 거리순 기준: "현재 위치"로 고른 좌표, 아니면 지역 가운데 (api/stores.ts)
+// 거리순 기준: 내 위치(위치 권한, 12-14) → 카드에 "350m"처럼 거리. 권한이 없으면 지역 가운데 기준, 거리 표시 없음
 
 // 정렬 버튼 (화면 글자 · 서버에 보내는 값)
 const SORTS = [
@@ -30,6 +32,8 @@ function StoreList() {
 
     const [sort, setSort] = useState("rank")
     const [list, setList] = useState<Store[]>([])
+    const [distances, setDistances] = useState<Record<string, number>>({}) // 가게 번호 → 내 위치에서 거리(m)
+    const noPositionTold = useRef(false) // "위치 권한" 안내는 한 번만
     const [total, setTotal] = useState(0)
     const [areaName, setAreaName] = useState("")
     const [areaFull, setAreaFull] = useState("") // "대구 중구 성내1동" (팝업에 보여줘요)
@@ -53,10 +57,20 @@ function StoreList() {
         setLoading(true)
         setFailed(false)
         if (nextPage === 1) setFirstLoaded(false)
-        fetchStores(params)
+        // 거리순이면 내 위치를 먼저 받아요 (처음 한 번은 브라우저가 위치 권한을 물어요)
+        const position = sort === "distance" ? getMyPosition() : Promise.resolve(null)
+        position
+            .then((pos) => {
+                if (sort === "distance" && !pos && !noPositionTold.current) {
+                    noPositionTold.current = true
+                    notify("위치 권한을 허용하면 내 위치에서 얼마나 먼지 보여요 (지금은 지역 가운데 기준)")
+                }
+                return fetchStores(params, pos)
+            })
             .then((result) => {
                 if (id !== requestId.current) return
                 setList((prev) => (nextPage === 1 ? result.stores : [...prev, ...result.stores]))
+                setDistances((prev) => (nextPage === 1 ? result.distances : { ...prev, ...result.distances }))
                 setTotal(result.total)
                 setAreaName(shortArea(result.region.name))
                 setAreaFull(result.region.name ?? "")
@@ -194,9 +208,13 @@ function StoreList() {
                                         <img src="/icon/starIcon.png" alt="별점" />
                                         <b>{store.rating}</b>
                                         <span>리뷰 {store.reviewCount} · {store.food}</span>
+                                        {distances[store.id] != null && (
+                                            <span className="list-store-distance">{distanceText(distances[store.id])}</span>
+                                        )}
                                     </p>
 
-                                    <p className="list-store-review">“{store.review}”</p>
+                                    {/* 대표 리뷰: 리뷰가 없으면 빈 따옴표가 보이지 않게 빼요 (12-14) */}
+                                    {store.review && <p className="list-store-review">“{store.review}”</p>}
 
                                     <ul className="list-store-tags">
                                         {store.tags.map((tag) => (

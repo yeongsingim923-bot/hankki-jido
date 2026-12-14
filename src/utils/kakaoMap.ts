@@ -29,6 +29,30 @@ export function loadKakao(): Promise<void> {
   return loading
 }
 
+// 가게 전화번호 찾기: 카카오 장소 검색(가게 이름, 가게 좌표 300m 안) (12-14)
+//   상권정보 API에는 전화번호가 없어서 열 때마다 화면에서 찾아요. 저장하지 않아요 (기능 정의서 3-10)
+//   같은 가게: 이름이 서로 포함되고(띄어쓰기 무시) 150m 안. 못 찾으면 ""
+export async function findKakaoPhone(name: string, lat: number, lng: number): Promise<string> {
+  await loadKakao()
+  const { kakao } = window
+  const norm = (s: string) => s.replace(/\s+/g, "").toLowerCase()
+  const want = norm(name)
+  return new Promise((resolve) => {
+    new kakao.maps.services.Places().keywordSearch(
+      name,
+      (data: { place_name: string; phone: string; distance: string }[], status: string) => {
+        if (status !== kakao.maps.services.Status.OK) return resolve("")
+        const hit = data.find((p) => {
+          const got = norm(p.place_name)
+          return p.phone && (got.includes(want) || want.includes(got)) && Number(p.distance) <= 150
+        })
+        resolve(hit?.phone ?? "")
+      },
+      { location: new kakao.maps.LatLng(lat, lng), radius: 300, sort: kakao.maps.services.SortBy.DISTANCE }
+    )
+  })
+}
+
 // 카카오맵 길찾기 링크 (도착지 = 가게). 휴대폰에 카카오맵 앱이 있으면 앱으로 열려요
 export function kakaoMapLink(name: string, lat: number, lng: number) {
   return `https://map.kakao.com/link/to/${encodeURIComponent(name)},${lat},${lng}`

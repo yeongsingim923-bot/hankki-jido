@@ -6,6 +6,11 @@ import { shortArea } from "../api/stores"
 import { StoreImage, StoreStatusBadge } from "../component/GoogleStore"
 import StateView from "../component/StateView"
 import LocationPopup from "../component/LocationPopup"
+import { getMyPosition } from "../api/regions"
+import { notify } from "../component/Popups"
+
+// 거리 순: 내 위치(위치 권한)를 받아 결과마다 "350m"처럼 거리 (12-14). 권한이 없으면 지역 가운데 기준
+const positionFor = (sort: SearchSort) => (sort === "distance" ? getMyPosition() : Promise.resolve(null))
 
 // 검색 결과 (B가 만든 임시 화면 → A의 피그마와 맞추기)
 //   /search?q=국밥
@@ -35,6 +40,7 @@ function Search() {
     const [areaVersion, setAreaVersion] = useState(0)
     const requestId = useRef(0)
     const lastQ = useRef("") // 같은 검색어로 정렬만 바꾼 건지 (검색 기록을 한 번만 남기려고)
+    const noPositionTold = useRef(false) // "위치 권한" 안내는 한 번만
 
     // 1페이지 다시 (검색어 · 정렬 · 지역이 바뀌면)
     function loadFirst() {
@@ -44,7 +50,14 @@ function Search() {
         lastQ.current = q
         setPhase("loading")
         setMore("idle")
-        searchStores(q, sort, 1, log)
+        positionFor(sort)
+            .then((pos) => {
+                if (sort === "distance" && !pos && !noPositionTold.current) {
+                    noPositionTold.current = true
+                    notify("위치 권한을 허용하면 내 위치에서 얼마나 먼지 보여요 (지금은 지역 가운데 기준)")
+                }
+                return searchStores(q, sort, 1, log, pos)
+            })
             .then((result) => {
                 if (id !== requestId.current) return
                 setItems(result.items)
@@ -68,7 +81,8 @@ function Search() {
     function loadMore() {
         const id = requestId.current
         setMore("loading")
-        searchStores(q, sort, page + 1, false)
+        positionFor(sort)
+            .then((pos) => searchStores(q, sort, page + 1, false, pos))
             .then((result) => {
                 if (id !== requestId.current) return
                 setItems((prev) => [...prev, ...result.items])

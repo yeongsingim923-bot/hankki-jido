@@ -11,7 +11,7 @@ import SharePopup from "../component/SharePopup"
 import { fetchReviews, type StoreReview } from "../api/reviews"
 import PhotoPopup, { type PopupPhoto } from "../component/PhotoPopup"
 import { setFavorite } from "../api/favorites"
-import { kakaoMapLink } from "../utils/kakaoMap"
+import { findKakaoPhone, kakaoMapLink } from "../utils/kakaoMap"
 import { fetchGoogle, googleStatus, type GoogleInfo } from "../api/google"
 import { PhotoCredit } from "../component/GoogleStore"
 
@@ -34,6 +34,9 @@ function StoreDetail() {
     const [failed, setFailed] = useState<"notFound" | "error" | null>(null)
     const [pos, setPos] = useState({ lat: 0, lng: 0 }) // 가게 좌표 (카카오맵 길찾기 링크용)
 
+    // 전화번호: 관리자가 넣은 번호 → 없으면 카카오 장소 검색 (undefined = 찾는 중, "" = 없음) (12-14)
+    const [phone, setPhone] = useState<string | undefined>(undefined)
+
     // 구글 사진 · 영업시간 (우리 사진 · 영업시간이 없을 때만, 저장하지 않고 열 때마다 받아요)
     //   undefined = 불러오는 중, null = 구글 정보 없음
     const [google, setGoogle] = useState<GoogleInfo | null | undefined>(undefined)
@@ -47,8 +50,7 @@ function StoreDetail() {
     const [viewer, setViewer] = useState<{ photos: PopupPhoto[]; start: number; heading?: string } | null>(null)
     const [sharing, setSharing] = useState(false)
 
-    // 메뉴 펼치기, 리뷰 전체 보기
-    const [menuOpen, setMenuOpen] = useState(false)
+    // 리뷰 전체 보기
     const [reviewOpen, setReviewOpen] = useState(false)
 
     function loadStore() {
@@ -58,6 +60,8 @@ function StoreDetail() {
                 setStore(result.store)
                 setDetail(result.detail)
                 setPos({ lat: result.lat, lng: result.lng })
+                if (result.detail.phone) setPhone(result.detail.phone)
+                else findKakaoPhone(result.store.name, result.lat, result.lng).then(setPhone).catch(() => setPhone(""))
                 setOwn({ photos: result.hasOwnPhotos, hours: result.hasOwnHours })
                 if (result.hasOwnPhotos && result.hasOwnHours) setGoogle(null)
                 else fetchGoogle(storeId, result.hasOwnPhotos ? 0 : 5, 800).then(setGoogle)
@@ -70,6 +74,7 @@ function StoreDetail() {
         setStore(null)
         setDetail(null)
         setGoogle(undefined)
+        setPhone(undefined)
         loadStore()
     }, [storeId])
 
@@ -86,6 +91,17 @@ function StoreDetail() {
         if (result === "ok") loadStore()
         else if (result === "login") askLogin(navigate)
         else notify("찜하지 못했어요")
+    }
+
+    // 전화 버튼: 휴대폰(터치 화면)은 바로 전화 걸기, PC는 번호를 복사해요 (12-14)
+    const isPhone = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
+    async function callStore(e: React.MouseEvent) {
+        if (phone && isPhone) return // a 태그의 tel: 링크가 전화 앱을 열어요
+        e.preventDefault()
+        if (phone === undefined) return notify("전화번호를 찾고 있어요")
+        if (!phone) return notify("전화번호 정보가 없어요")
+        const copied = await navigator.clipboard?.writeText(phone).then(() => true, () => false)
+        notify(copied ? `전화번호를 복사했어요 (${phone})` : `전화번호: ${phone}`)
     }
 
     // 공유 버튼: 공유 팝업 (주소 복사 · 다른 앱으로 공유)
@@ -195,7 +211,13 @@ function StoreDetail() {
                             </button>
                         </li>
                         <li>
-                            <a href={`tel:${detail.phone}`}>
+                            <a
+                                href={phone ? `tel:${phone.replace(/[^0-9+]/g, "")}` : undefined}
+                                role="button"
+                                className={phone ? "" : "is-empty"}
+                                aria-label={phone ? `전화 걸기 ${phone}` : "전화번호 정보 없음"}
+                                onClick={callStore}
+                            >
                                 <img src="/icon/phoneIcon.png" alt="" />
                                 <span>전화</span>
                             </a>
@@ -218,7 +240,7 @@ function StoreDetail() {
                         <div><dt>영업시간</dt><dd>{hours}</dd></div>
                         <div><dt>브레이크 타임</dt><dd>{breakTime}</dd></div>
                         <div><dt>휴무일</dt><dd>{holiday}</dd></div>
-                        <div><dt>전화</dt><dd>{detail.phone}</dd></div>
+                        <div><dt>전화</dt><dd>{phone === undefined ? "확인 중" : phone ? <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`}>{phone}</a> : "정보 없음"}</dd></div>
                         <div><dt>주차</dt><dd>{detail.parking}</dd></div>
                         <div><dt>웨이팅</dt><dd>{detail.waiting}</dd></div>
                     </dl>
@@ -240,7 +262,8 @@ function StoreDetail() {
                             ))}
                         </ul>
 
-                        {menuOpen && (
+                        {/* 메뉴 전체보기 버튼은 뺌 (12-14): 상권정보 API에 메뉴가 없어 대부분 빈칸. 관리자가 넣은 메뉴만 바로 보여요 */}
+                        {detail.sideMenus.length > 0 && (
                             <ul className="detail-side-list">
                                 {detail.sideMenus.map((menu) => (
                                     <li key={menu.name}>
@@ -250,12 +273,6 @@ function StoreDetail() {
                                 ))}
                             </ul>
                         )}
-
-                        <button type="button" className="detail-more-btn" onClick={() => setMenuOpen(!menuOpen)}>
-                            {menuOpen
-                                ? "접기 ▴"
-                                : <>메뉴 전체보기 <span>({detail.menus.length + detail.sideMenus.length})</span> ▾</>}
-                        </button>
                     </div>
 
                     {/* 리뷰 */}
@@ -277,7 +294,8 @@ function StoreDetail() {
                                     <li key={item.score}>
                                         <span>{item.score}점</span>
                                         <div className="detail-score-bar">
-                                            <div style={{ width: `${(item.count / store.reviewCount) * 100}%` }}></div>
+                                            {/* 리뷰가 없으면 0 ÷ 0이 되어 막대가 꽉 차 보여서 0%로 */}
+                                            <div style={{ width: `${store.reviewCount ? (item.count / store.reviewCount) * 100 : 0}%` }}></div>
                                         </div>
                                     </li>
                                 ))}

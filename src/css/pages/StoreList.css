@@ -577,3 +577,8 @@
         width: 16px;
     }
 }
+/* 내 위치에서 거리 (거리순, 12-14): 검색 결과 화면과 같은 색 */
+.list-page .inner .list-store .list-store-rating .list-store-distance {
+    margin-left: 6px;
+    color: var(--color-primary-text);
+}

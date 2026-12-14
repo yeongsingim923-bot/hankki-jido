@@ -131,3 +131,62 @@ searchRouter.get("/related", async (req, res) => {
     .map(([w]) => w);
   res.json({ items });
 });
+
+// 검색어 자동 완성: GET /api/search/suggest?q=국&area=27110565 (12-14)
+//   검색창에 글자를 치는 동안 보여 주는 목록. 검색 기록은 남기지 않아요
+//   지금 고른 지역 가게의 이름 · 세부 업종 · 메뉴 이름 중 친 글자가 들어간 것
+//   순서: 친 글자로 시작 → 들어 있음, 같으면 여러 가게에 있는 말 → 짧은 말 → 가나다순, 최대 8개 (임시)
+//   type: store(가게 이름이면 가게 번호도 같이 → 누르면 바로 가게 상세) · word(업종 · 메뉴 → 검색)
+searchRouter.get("/suggest", async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (!q) {
+    res.json({ items: [] });
+    return;
+  }
+  let stores;
+  try {
+    stores = await getRegionStores(await resolveArea(req));
+  } catch (err) {
+    if (err instanceof StoreApiError) {
+      res.json({ items: [] }); // 없어도 되는 정보라 빈 목록으로
+      return;
+    }
+    throw err;
+  }
+  const word = q.toLowerCase().replace(/\s+/g, "");
+  const norm = (w: string) => w.toLowerCase().replace(/\s+/g, ""); // 띄어쓰기는 무시하고 비교
+  type Hit = { text: string; type: "store" | "word"; storeId?: string; count: number };
+  const hits = new Map<string, Hit>();
+  const add = (text: string, type: Hit["type"], storeId?: string) => {
+    if (!text || !norm(text).includes(word)) return;
+    const key = `${type}:${type === "store" ? storeId : text}`;
+    const hit = hits.get(key);
+    if (hit) hit.count++;
+    else hits.set(key, { text, type, storeId, count: 1 });
+  };
+  for (const s of stores) {
+    add(s.name, "store", s.id);
+    add(s.sub_category, "word");
+  }
+  const ids = stores.map((s) => s.id);
+  if (ids.length) {
+    const [menus] = await db.query<RowDataPacket[]>(
+      "SELECT DISTINCT name, store_id FROM menus WHERE store_id IN (?) AND REPLACE(name, ' ', '') LIKE ?",
+      [ids, `%${word.replace(/[\\%_]/g, "\\$&")}%`]
+    );
+    for (const m of menus) add(String(m.name), "word");
+  }
+
+  const starts = (h: Hit) => (norm(h.text).startsWith(word) ? 0 : 1);
+  const items = [...hits.values()]
+    .sort(
+      (a, b) =>
+        starts(a) - starts(b) ||
+        b.count - a.count ||
+        a.text.length - b.text.length ||
+        a.text.localeCompare(b.text, "ko")
+    )
+    .slice(0, 8)
+    .map(({ text, type, storeId }) => (type === "store" ? { text, type, storeId } : { text, type }));
+  res.json({ items });
+});

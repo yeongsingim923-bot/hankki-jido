@@ -397,14 +397,14 @@
         flex: 1;
         height: 10px;
         border-radius: 5px;
-        background: var(--color-border);
+        background: var(--color-score-empty);
         overflow: hidden;
     }
 
     .detail .detail-score-bar div {
         height: 100%;
         border-radius: 5px;
-        background: var(--color-star);
+        background: var(--color-score);
     }
 
     .detail .detail-review-sort {
@@ -891,14 +891,14 @@
         flex: 1;
         height: 8px;
         border-radius: 4px;
-        background: var(--color-border);
+        background: var(--color-score-empty);
         overflow: hidden;
     }
 
     .detail .detail-score-bar div {
         height: 100%;
         border-radius: 4px;
-        background: var(--color-star);
+        background: var(--color-score);
     }
 
     .detail .detail-review-sort {
@@ -1014,4 +1014,9 @@
     .detail .detail-bottom .detail-kakao-btn img {
         width: 31px;
     }
+}
+/* 전화번호가 없는 가게의 전화 버튼: 흐리게 (12-14) */
+.detail .detail-actions a.is-empty {
+    cursor: pointer;
+    opacity: 0.45;
 }

@@ -198,7 +198,7 @@
     cursor: pointer;
 }
 
-/* 하트 크기는 사람 아이콘과 같게 (PC 49 · 태블릿 38 · 모바일 24) */
+/* 로그아웃(전원) 아이콘 크기는 사람 아이콘과 같게 (PC 49 · 태블릿 38 · 모바일 24) */
 .header-top .header-menu .header-auth img {
     width: 49px;
 }
@@ -229,10 +229,7 @@
 }
 
 @media (max-width : 767px){
-    header.is-search .header-top {
-        display: none;
-    }
-
+    /* 12-14: 검색 결과에서도 로고 줄을 보여 줘요 (로고를 눌러 메인으로) */
     header.is-search .header-back {
         display: block;
     }
@@ -241,4 +238,9 @@
     header.is-login {
         display: none;
     }
+}
+
+/* 검색창 오른쪽의 검색어 지우기(✕, 브라우저 기본 버튼): 누를 수 있게 손가락 모양 (12-14) */
+.header-search input[type="search"]::-webkit-search-cancel-button {
+    cursor: pointer;
 }

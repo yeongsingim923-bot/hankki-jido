@@ -1,6 +1,6 @@
 // 검색: 검색 결과 · 연관 검색어 · 지금 많이 찾는 검색어 · 내 최근 검색어
 import type { Store } from "../data/Dummy"
-import { getArea, rememberArea } from "./regions"
+import { getArea, rememberArea, type Position } from "./regions"
 import { toStore, type StoreRow } from "./stores"
 
 export type SearchSort = "accuracy" | "distance" | "rating"
@@ -23,8 +23,13 @@ function areaQuery(): Record<string, string> {
 // 검색 결과 20개씩: GET /api/stores?q=국밥&sort=accuracy&page=1
 //   지금 고른 지역 안에서 가게 이름 · 세부 업종 · 메뉴 · 주소로 찾아요
 //   log: false면 검색 기록을 남기지 않아요 (정렬만 바꿔 다시 불러올 때, 인기 검색어가 부풀지 않게)
-export async function searchStores(q: string, sort: SearchSort, page: number, log: boolean) {
+//   pos: 내 위치 (거리 순일 때). 주면 결과마다 거리가 와요
+export async function searchStores(q: string, sort: SearchSort, page: number, log: boolean, pos?: Position | null) {
   const query: Record<string, string> = { ...areaQuery(), q, sort, page: String(page) }
+  if (pos) {
+    query.lat = String(pos.lat)
+    query.lng = String(pos.lng)
+  }
   if (!log) query.log = "0"
   const res = await fetch(`/api/stores?${new URLSearchParams(query)}`)
   if (!res.ok) throw new Error("검색하지 못했어요")
@@ -50,6 +55,15 @@ export async function fetchRelated(q: string): Promise<string[]> {
   } catch {
     return []
   }
+}
+
+// 검색어 자동 완성 (검색창에 치는 동안): 가게 이름이면 storeId가 있어요 (12-14)
+export type Suggestion = { text: string; type: "store" | "word"; storeId?: string }
+
+export async function fetchSuggest(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
+  const res = await fetch(`/api/search/suggest?${new URLSearchParams({ ...areaQuery(), q })}`, { signal })
+  if (!res.ok) return []
+  return (await res.json()).items ?? []
 }
 
 // 지금 많이 찾는 검색어 1~10위 (prevRank: 그 전 24시간 순위, null이면 새로 들어옴)

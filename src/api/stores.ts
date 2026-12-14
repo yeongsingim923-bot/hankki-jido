@@ -1,6 +1,6 @@
 // 전환 장치: 서버가 보낸 가게 정보 → A의 화면이 쓰는 모양(Dummy.tsx의 Store)
 import { categories, type Store, type StoreStatus } from "../data/Dummy"
-import { getArea, rememberArea } from "./regions"
+import { getArea, rememberArea, type Position } from "./regions"
 
 // 서버 목록(/api/stores)이 보내는 가게 한 줄 (찜 · 최근 본 가게 목록은 ?가 붙은 칸이 없어요)
 export type StoreRow = {
@@ -18,6 +18,7 @@ export type StoreRow = {
   is_favorite?: number
   lat?: number // 찜 · 최근 본 가게 목록에만 있어요 (길찾기용)
   lng?: number
+  distance?: number | null // 내 위치를 보냈을 때만 (m)
 }
 
 // 사진 번호 → 사진 주소 (사진이 없으면 임시로 로고)
@@ -55,7 +56,8 @@ export function shortArea(name: string | null | undefined) {
 //         없으면 서버가 로그인 회원의 기본 지역, 그것도 없으면 성내1동으로 골라요
 //   거리순 기준: "현재 위치"로 고른 지역이면 그 좌표, 아니면 서버가 지역 가운데로
 //   region: 서버가 고른 지역 { code: 행정동 코드, name: "대구 중구 성내1동" }
-export async function fetchStores(params: Record<string, string>) {
+//   pos: 내 위치 (거리순에서 api/regions.ts getMyPosition으로 받은 것). 주면 가게마다 거리(distances)가 와요
+export async function fetchStores(params: Record<string, string>, pos?: Position | null) {
   const area = getArea()
   const query: Record<string, string> = { ...params }
   if (area) {
@@ -65,10 +67,16 @@ export async function fetchStores(params: Record<string, string>) {
       query.lng = String(area.lng)
     }
   }
+  if (pos) {
+    query.lat = String(pos.lat)
+    query.lng = String(pos.lng)
+  }
   const res = await fetch(`/api/stores?${new URLSearchParams(query)}`)
   if (!res.ok) throw new Error("가게 목록을 불러오지 못했어요")
   const data: { page: number; total: number; region: { code: string; name: string | null }; items: StoreRow[] } =
     await res.json()
   if (data.region.name) rememberArea({ code: data.region.code, name: data.region.name })
-  return { total: data.total, region: data.region, stores: data.items.map(toStore) }
+  const distances: Record<string, number> = {}
+  for (const row of data.items) if (row.distance != null) distances[String(row.id)] = row.distance
+  return { total: data.total, region: data.region, stores: data.items.map(toStore), distances }
 }
