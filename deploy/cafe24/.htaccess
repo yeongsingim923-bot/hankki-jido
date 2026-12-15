@@ -3,9 +3,12 @@
 #   2) /store/... · /mypage 같은 화면 주소로 바로 들어와도 index.html을 보여 줘요 (React가 화면을 그려요)
 
 RewriteEngine On
+# 사이트가 올라간 폴더 (make.mjs가 채워요. 맨 위면 /, 하위 폴더면 /hankki-jido/)
+RewriteBase /
 
-# HTTPS로만 열기 (위치 기능에 필요): 카페24에서 SSL 인증서를 켠 뒤 아래 두 줄 앞의 #을 지워요
+# HTTPS로만 열기 (카페24 앞단이 https를 처리해도 무한 이동이 안 생기게 X-Forwarded-Proto도 봐요) (위치 기능에 필요): 카페24에서 SSL 인증서를 켠 뒤 아래 세 줄 앞의 #을 지워요
 # RewriteCond %{HTTPS} !=on
+# RewriteCond %{HTTP:X-Forwarded-Proto} !https
 # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 RewriteRule ^api/ proxy.php [L,QSA]

@@ -50,7 +50,7 @@ cp .env.example .env
 | `NODE_ENV` | `production` (꼭. 개발용 임시 로그인 `/api/dev`가 꺼져요) |
 | `PORT` | `4002` (proxy.php의 주소와 같게) |
 | `DB_HOST` | 이 서버가 DB와 같은 NAS에 있으면 보통 `localhost` 또는 `127.0.0.1` |
-| `KAKAO_REDIRECT_URI` | `https://카페24도메인/api/auth/kakao/callback` (카페24 주소가 정해지기 전에는 **비워 둬도 서버는 열려요** · 아래 참고) |
+| `KAKAO_REDIRECT_URI` | `https://카페24도메인/hankki-jido/api/auth/kakao/callback` (카페24 주소가 정해지기 전에는 **비워 둬도 서버는 열려요** · 아래 참고) |
 | `SESSION_SECRET` | 긴 임의 문자열 (개발 PC와 달라도 돼요) |
 
 빈 칸이 없는지만 확인 (값은 출력하지 않기):
@@ -116,7 +116,7 @@ pm2 logs hankki-jido # 기록 보기
 
 - 카페24 서버가 이 NAS의 4002번에 접속할 수 있어야 해요: 공유기 포트 포워딩(외부 포트 → NAS 4002), NAS 방화벽에서 4002번 허용.
 - 확인: NAS 밖(휴대폰 LTE 등)에서 `http://NAS공인주소:4002/api/health` → `{"ok":true}`
-- 이 주소를 카페24 `proxy.php` 맨 위 `API_BASE`에 넣어요 (`1_카페24_화면/README.md`).
+- 이 주소를 카페24 `proxy.php` 맨 위 `API_BASE`에 넣어요 (`hankki-jido/README.md`).
 
 ## 7. 업데이트할 때
 

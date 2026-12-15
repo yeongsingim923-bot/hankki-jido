@@ -29,16 +29,16 @@ node deploy/make.mjs        # → 프로젝트 옆 "배포용" 폴더 (다른 �
 ```
 배포용
 ├ README.md        ← 이 문서
-├ 1_카페24_화면/    ← 카페24 웹 폴더(www) 맨 위에 안의 파일 전부. 순서: 1_카페24_화면/README.md
+├ hankki-jido/      ← 카페24 웹 폴더(www) 안에 폴더째 (주소 https://도메인/hankki-jido/). 순서: hankki-jido/README.md
 └ 2_NAS_서버/       ← NAS로 폴더째 보내기. 순서: 2_NAS_서버/README.md
 ```
 
 ## 순서
 
 1. **NAS 서버 먼저**: `2_NAS_서버`를 NAS에 보내고 `2_NAS_서버/README.md` 순서대로 (.env 만들기 → 설치 → 켜기 → 계속 켜 두기 → 밖에서 닿게)
-2. **카페24**: `1_카페24_화면/README.md` 순서대로 (proxy.php에 NAS 주소 → 올리기 → HTTPS)
+2. **카페24**: `hankki-jido/README.md` 순서대로 (proxy.php에 NAS 주소 → 올리기 → HTTPS)
 3. **카카오 디벨로퍼스**: 배포 도메인 · 로그인 Redirect URI 등록 (사람이 직접)
-4. **확인**: `1_카페24_화면/README.md` 5번
+4. **확인**: `hankki-jido/README.md` 5번
 
 ## 지킬 것
 

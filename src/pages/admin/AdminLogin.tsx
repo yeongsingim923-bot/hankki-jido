@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { adminLogin } from "./adminAuth"
+import { withBase } from "../../api/auth"
 
 // 관리자 로그인 화면 (주소 /admin/login, 관리자만 쓰는 화면이라 간단하게)
 export default function AdminLogin() {
@@ -14,7 +15,7 @@ export default function AdminLogin() {
       setMessage(error)
       return
     }
-    window.location.replace("/admin") // 화면을 새로 불러오며 이동 (로그인 상태를 확실히 다시 읽기)
+    window.location.replace(withBase("/admin")) // 화면을 새로 불러오며 이동 (로그인 상태를 확실히 다시 읽기)
   }
 
   const row = { display: "flex", gap: 8, alignItems: "center", marginBottom: 8 } as const

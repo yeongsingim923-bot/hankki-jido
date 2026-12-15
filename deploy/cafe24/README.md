@@ -3,6 +3,7 @@
 > 이 폴더를 받은 사람과 AI가 읽고 그대로 따라 하는 문서예요. 위에서부터 순서대로 해요.
 > 원본은 GitHub 저장소 `deploy/cafe24/README.md`이고, `node deploy/make.mjs`가 이 폴더를 만들 때 같이 복사해요.
 > **NAS 서버(`2_NAS_서버/README.md`)를 먼저 켜 두고** 이 문서를 시작해요.
+> 사이트 주소: `https://도메인/hankki-jido/` (카페24 `www/hankki-jido/` 폴더)
 
 ## 이 폴더는 무엇인가요
 
@@ -40,9 +41,10 @@ const API_BASE = 'http://NAS주소를-넣어-주세요:4002';
 
 ## 2. 카페24에 올리기
 
-- FTP(FileZilla 등)로 카페24 웹 폴더(보통 `www`) **맨 위에** 이 폴더 **안의 파일 전부**를 올려요 (폴더째가 아니라 안의 내용).
-- 점으로 시작하는 `.htaccess` · `.user.ini`도 꼭 같이. FTP 프로그램에서 "숨김 파일 보이기"를 켜요.
-- 도메인 맨 위(`https://도메인/`) 기준으로 빌드돼 있어요. 하위 폴더(`/hankki/`)에 올리면 화면이 안 나와요 → 그럴 땐 `vite.config.ts`에 `base`를 넣고 다시 빌드해야 해요.
+- FTP(FileZilla 등)로 카페24 웹 폴더(`www`) 안에 **이 `hankki-jido` 폴더를 폴더째** 올려요 → `www/hankki-jido/index.html`이 되게.
+- 사이트 주소는 `https://도메인/hankki-jido/` 예요. 이 폴더 이름(`/hankki-jido/`) 기준으로 빌드돼 있어서 **폴더 이름을 바꾸면 안 열려요**.
+  - 맨 위(`www` 바로 안)에 올리려면 개발 PC에서 `DEPLOY_BASE=/ node deploy/make.mjs`로 다시 만들어요.
+- 점으로 시작하는 `.htaccess` · `.user.ini`도 꼭 같이. FileZilla는 **서버 → 숨김 파일 강제 표시**를 켜요.
 - 예전에 올린 파일이 있으면 `assets/`는 지우고 새로 올려요 (이름이 바뀌어서 옛 파일이 쌓여요).
 
 ## 3. HTTPS 켜기
@@ -57,7 +59,7 @@ const API_BASE = 'http://NAS주소를-넣어-주세요:4002';
 
 ## 4. 카카오 디벨로퍼스 (사람이 직접)
 
-- 한끼지도 앱 → 카카오 로그인 → Redirect URI: `https://도메인/api/auth/kakao/callback`
+- 한끼지도 앱 → 카카오 로그인 → Redirect URI: `https://도메인/hankki-jido/api/auth/kakao/callback`
 - 앱 → 플랫폼 → Web 사이트 도메인: `https://도메인`
 - 지도 키를 쓰는 앱(지금은 furever 앱 JavaScript 키를 임시 사용)에도 같은 도메인 → 안 하면 길찾기 팝업 지도가 안 떠요
 - NAS `.env`의 `KAKAO_REDIRECT_URI`도 같은 주소인지 확인
@@ -65,11 +67,11 @@ const API_BASE = 'http://NAS주소를-넣어-주세요:4002';
 ## 5. 올린 뒤 확인 (순서대로)
 
 ```sh
-curl -s https://도메인/api/health                                   # {"ok":true}  ← proxy.php → NAS 연결
-curl -s -o /dev/null -w "%{http_code}\n" https://도메인/store/아무거나  # 200 (.htaccess 화면 주소)
-curl -s -o /dev/null -w "%{http_code}\n" https://도메인/README.md       # 403 (문서 숨김)
-curl -s -o /dev/null -w "%{http_code}\n" https://도메인/api/dev/login/1 # 404 (개발용 로그인 꺼짐)
-curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://도메인/api/auth/kakao   # 302 https://kauth.kakao.com/...
+curl -s https://도메인/hankki-jido/api/health                                   # {"ok":true}  ← proxy.php → NAS 연결
+curl -s -o /dev/null -w "%{http_code}\n" https://도메인/hankki-jido/store/아무거나  # 200 (.htaccess 화면 주소)
+curl -s -o /dev/null -w "%{http_code}\n" https://도메인/hankki-jido/README.md       # 403 (문서 숨김)
+curl -s -o /dev/null -w "%{http_code}\n" https://도메인/hankki-jido/api/dev/login/1 # 404 (개발용 로그인 꺼짐)
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://도메인/hankki-jido/api/auth/kakao   # 302 https://kauth.kakao.com/...
 ```
 
 브라우저에서 (사람이):
@@ -87,8 +89,9 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://도메인/api/a
 | 증상 | 원인 · 할 일 |
 | --- | --- |
 | `/api/health`가 502 "서버에 연결하지 못했어요" | `API_BASE` 주소 · 포트, NAS 서버가 켜져 있는지, 포트 포워딩 · 방화벽. 카페24에서 외부 4002번 접속이 막혔으면 NAS 쪽 포트를 80/443/8080 등으로 바꿔 보기 |
-| `/api/health`가 404 또는 화면 HTML이 나옴 | `.htaccess`가 안 올라갔거나 적용 안 됨 (숨김 파일), `proxy.php` 위치(맨 위인지) |
+| `/api/health`가 404 또는 화면 HTML이 나옴 | `.htaccess`가 안 올라갔거나 적용 안 됨 (숨김 파일), `proxy.php`가 `www/hankki-jido/` 안에 있는지 |
 | 상세에서 새로고침하면 404 | `.htaccess` 누락 |
+| 화면이 하얗게 나오고 그림 · 글씨가 없음 | 폴더 이름이 `hankki-jido`가 아니거나 `www` 바로 안이 아님 (빌드한 폴더 이름과 같아야 해요) |
 | 로그인했는데 새로고침하면 풀림 | 쿠키가 안 넘어옴: proxy.php의 Set-Cookie 전달 확인, http/https 섞어 쓰는지 |
 | 카카오 로그인 후 오류 · "redirect_uri mismatch" | 카카오 Redirect URI와 NAS `.env`의 `KAKAO_REDIRECT_URI`가 같은지 |
 | 리뷰 사진이 여러 장 중 1장만 저장 | 카페24가 `.user.ini`를 안 받아 줌 → 카페24 PHP 설정에서 `enable_post_data_reading` 확인, 안 되면 개발자에게 알리기 (화면 · 서버 쪽 수정 필요) |
@@ -100,6 +103,6 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://도메인/api/a
 
 ## 7. 업데이트할 때
 
-1. 개발 PC 저장소에서 `node deploy/make.mjs` → 새 `1_카페24_화면` (예전 `proxy.php`의 NAS 주소는 자동으로 이어 써요)
-2. 카페24의 `index.html` · `assets/`를 새 것으로 바꿔요 (`assets/`는 지우고 새로). 그림 폴더는 바뀐 것만.
+1. 개발 PC 저장소에서 `node deploy/make.mjs` → 새 `hankki-jido` 폴더 (예전 `proxy.php`의 NAS 주소는 자동으로 이어 써요)
+2. 카페24 `www/hankki-jido/`의 `index.html` · `assets/`를 새 것으로 바꿔요 (`assets/`는 지우고 새로). 그림 폴더는 바뀐 것만.
 3. `.htaccess`를 HTTPS 줄 `#` 지운 채로 쓰고 있으면, 새 `.htaccess`로 덮어쓸 때 다시 지워요.

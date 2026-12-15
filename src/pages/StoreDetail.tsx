@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { askLogin } from "../api/auth"
+import { askLogin, withBase } from "../api/auth"
 import "../css/pages/StoreDetail.css"
 import { statusText, type Store } from "../data/Dummy"
 import { getStars } from "../utils/getStars"
@@ -372,7 +372,7 @@ function StoreDetail() {
                         image={photos[0]}
                         rating={store.rating}
                         info={[store.categoryName, store.food, detail.address].filter(Boolean).join(" · ")}
-                        url={window.location.origin + `/store/${store.id}`}
+                        url={window.location.origin + withBase(`/store/${store.id}`)}
                         onClose={() => setSharing(false)}
                     />
                 )}

@@ -11,7 +11,12 @@ const API_BASE = 'http://NAS주소를-넣어-주세요:4002';
 // 첫 방문 동네는 상권정보를 받아 오느라 4초쯤 걸릴 수 있어서 넉넉하게
 const TIMEOUT_SECONDS = 30;
 
+// 이 파일이 있는 폴더 (맨 위면 '', 하위 폴더면 '/hankki-jido'): 폴더째 올려도 알아서 맞춰요
+$folder = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/proxy.php')), '/');
+
+// NAS 서버는 폴더 이름 없이 /api/... 로 받아요 ('/hankki-jido/api/stores' → '/api/stores')
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
+if ($folder !== '' && strpos($uri, $folder . '/') === 0) $uri = substr($uri, strlen($folder));
 if (strpos($uri, '/api/') !== 0) {
     http_response_code(404);
     header('Content-Type: application/json; charset=utf-8');
@@ -86,6 +91,8 @@ http_response_code($status);
 $pass = ['content-type', 'set-cookie', 'location', 'cache-control', 'content-disposition', 'etag', 'last-modified'];
 foreach ($responseHeaders as [$name, $value]) {
     if (!in_array($name, $pass, true)) continue;
+    // 서버가 보내는 이동 주소('/login?error=kakao', '/store/...')에 폴더 이름을 붙여요. 카카오 주소(https://...)는 그대로
+    if ($name === 'location' && $folder !== '' && strpos($value, '/') === 0 && strpos($value, '//') !== 0) $value = $folder . $value;
     // Set-Cookie는 여러 개일 수 있어서 덮어쓰지 않아요
     header(ucwords($name, '-') . ': ' . $value, $name !== 'set-cookie');
 }

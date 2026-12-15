@@ -30,8 +30,23 @@ export function loginPath(next = currentPath()) {
 }
 
 // 지금 보고 있는 화면 주소 (예: /store/MA01...?tab=review)
+//   하위 폴더에 올렸으면 폴더 이름(/hankki-jido)은 빼요: 라우터 · 서버가 쓰는 주소는 폴더 이름 없이
 export function currentPath() {
-  return window.location.pathname + window.location.search
+  return withoutBase(window.location.pathname) + window.location.search
+}
+
+// 사이트가 올라간 폴더 (맨 위면 "/", 하위 폴더면 "/hankki-jido/")
+export const BASE = import.meta.env.BASE_URL
+
+// "/hankki-jido/store/1" → "/store/1"
+export function withoutBase(pathname: string) {
+  const folder = BASE.replace(/\/$/, "")
+  return folder && pathname.startsWith(folder) ? pathname.slice(folder.length) || "/" : pathname
+}
+
+// 화면 주소 → 브라우저 주소 ("/store/1" → "/hankki-jido/store/1"). 새로 불러오기 · 공유 링크용
+export function withBase(path: string) {
+  return BASE.replace(/\/$/, "") + path
 }
 
 // "로그인이 필요해요" 안내 → 로그인하기를 누르면 로그인 화면으로
