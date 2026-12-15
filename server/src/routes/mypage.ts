@@ -3,10 +3,11 @@ import type { RowDataPacket } from "mysql2";
 import { db } from "../db";
 import { requireLogin } from "../middlewares/requireLogin";
 import { upload, savePhoto } from "../utils/photos";
-import { DEFAULT_ADONG_CD, getRegionName, getRegionStores, isAdongCd, StoreApiError } from "../utils/storeApi";
+import { DEFAULT_ADONG_CD, getRegionName, isAdongCd, StoreApiError } from "../utils/storeApi";
 import { isWeeklyRegion, saveRegion } from "../utils/storeStats";
-import { resolveArea } from "../utils/storeRows";
+import { getStoresByIds, resolveArea } from "../utils/storeRows";
 import { unlinkKakao } from "../utils/kakao";
+import { RECENT_LIMIT } from "./recentViews";
 
 // 마이페이지 · 회원정보 (모두 로그인 필요)
 export const mypageRouter = Router();
@@ -14,7 +15,7 @@ mypageRouter.use(requireLogin);
 
 // ① 마이페이지 요약: GET /api/mypage?area=27110565
 //   닉네임 · 연결된 계정 + 리뷰 · 찜 · 최근 본 가게 개수를 한 번에
-//   개수는 지금 고른 지역(area, 없으면 기본 지역)의 가게만 세요 (목록 화면과 같은 기준)
+//   개수는 지역과 상관없이 전부 (12-15 변경: 예전엔 지금 고른 지역만). 목록과 같게 상권정보에서 없어진 가게는 빼요
 mypageRouter.get("/", async (req, res) => {
   const memberId = req.session.memberId!;
   const [rows] = await db.query<RowDataPacket[]>(
@@ -32,9 +33,16 @@ mypageRouter.get("/", async (req, res) => {
   let ids: string[];
   let areaName: string | null;
   try {
-    const stores = await getRegionStores(area);
-    ids = stores.map((s) => s.id);
-    areaName = stores[0]?.area ?? null;
+    areaName = await getRegionName(area);
+    const [mineRows] = await db.query<RowDataPacket[]>(
+      `SELECT store_id FROM reviews WHERE member_id = ?
+        UNION SELECT store_id FROM favorites WHERE member_id = ?
+        UNION SELECT store_id FROM (
+          SELECT store_id FROM recent_views WHERE member_id = ? ORDER BY viewed_at DESC, store_id LIMIT ${RECENT_LIMIT}
+        ) AS recent`,
+      [memberId, memberId, memberId]
+    );
+    ids = [...(await getStoresByIds(mineRows.map((r) => String(r.store_id)))).keys()];
   } catch (err) {
     if (err instanceof StoreApiError) {
       res.status(502).json({ message: "가게 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" });
@@ -56,7 +64,7 @@ mypageRouter.get("/", async (req, res) => {
     ...member,
     review_count: await count("reviews"),
     favorite_count: await count("favorites"),
-    recent_view_count: await count("recent_views"),
+    recent_view_count: Math.min(await count("recent_views"), RECENT_LIMIT), // 최근 본 가게는 최근 20곳만
     area: { code: area, name: areaName },
     default_area: default_adong_cd ?? DEFAULT_ADONG_CD,
   });

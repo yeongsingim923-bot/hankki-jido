@@ -79,6 +79,9 @@ function MyRecent() {
                 </ul>
             </div>
 
+            {/* 12-15: 서버가 회원마다 최근 20곳만 남겨요 (server/src/routes/recentViews.ts RECENT_LIMIT) */}
+            <p className="my-recent-note">가장 최근에 본 가게 20곳만 저장돼요</p>
+
             {phase === "loading" && <StateView type="loading" />}
             {phase === "error" && <StateView type="error" onRetry={() => setRetry((n) => n + 1)} />}
             {phase === "ready" && recentStores.length === 0 && (

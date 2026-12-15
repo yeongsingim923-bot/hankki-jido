@@ -2,9 +2,9 @@ import { Router } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db";
 import { requireLogin } from "../middlewares/requireLogin";
-import { getRegionStores, StoreApiError } from "../utils/storeApi";
-import { ensureStats, getRegionStats } from "../utils/storeStats";
-import { resolveArea, toRows } from "../utils/storeRows";
+import { StoreApiError } from "../utils/storeApi";
+import { ensureStats } from "../utils/storeStats";
+import { getStatsForStores, getStoresByIds, toRows } from "../utils/storeRows";
 
 export const favoritesRouter = Router();
 favoritesRouter.use(requireLogin); // 이 아래 API는 모두 로그인한 회원만
@@ -74,10 +74,14 @@ favoritesRouter.get("/", async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const size = 20;
 
-  const area = await resolveArea(req);
-  let regionStores;
+  // 지역과 상관없이 내가 찜한 가게 전부 (12-15 변경: 예전엔 지금 고른 지역만)
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT store_id, created_at FROM favorites WHERE member_id = ? ORDER BY created_at DESC, store_id DESC",
+    [memberId]
+  );
+  let storeOf;
   try {
-    regionStores = await getRegionStores(area);
+    storeOf = await getStoresByIds(rows.map((r) => String(r.store_id)));
   } catch (err) {
     if (err instanceof StoreApiError) {
       res.status(502).json({ message: "가게 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" });
@@ -85,17 +89,11 @@ favoritesRouter.get("/", async (req, res) => {
     }
     throw err;
   }
-  const storeOf = new Map(regionStores.map((s) => [s.id, s]));
-
-  const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT store_id, created_at FROM favorites WHERE member_id = ? ORDER BY created_at DESC, store_id DESC",
-    [memberId]
-  );
   const mine = rows.filter((r) => storeOf.has(String(r.store_id)));
   const stores = mine.map((r) => storeOf.get(String(r.store_id))!);
   const favoritedAt = new Map(mine.map((r) => [String(r.store_id), r.created_at]));
 
-  const all = await toRows(stores, await getRegionStats(area), memberId, (s) => ({ favorited_at: favoritedAt.get(s.id) }));
+  const all = await toRows(stores, await getStatsForStores(stores), memberId, (s) => ({ favorited_at: favoritedAt.get(s.id) }));
   const filtered =
     status === "open"
       ? all.filter((s) => s.businessStatus === "open")
@@ -105,7 +103,7 @@ favoritesRouter.get("/", async (req, res) => {
 
   res.json({
     page,
-    total: all.length, // 이 지역에서 찜한 가게 수 (마이페이지 "찜 목록 (n)")
+    total: all.length, // 찜한 가게 수 (마이페이지 "찜 목록 (n)")
     items: filtered.slice((page - 1) * size, page * size),
   });
 });

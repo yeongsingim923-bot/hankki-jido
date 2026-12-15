@@ -59,3 +59,18 @@
         font-weight: 700;
     }
 }
+
+/* 안내 문구: 최근 본 가게는 20곳만 저장 (12-15) */
+.my-likes .my-recent-note {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--color-text-sub);
+}
+
+@media (max-width : 767px){
+    .my-likes .my-recent-note {
+        margin-top: 0;
+        margin-bottom: 12px;
+        font-size: 12px;
+    }
+}

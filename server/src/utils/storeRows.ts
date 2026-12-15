@@ -1,8 +1,8 @@
 import type { Request } from "express";
 import type { RowDataPacket } from "mysql2";
 import { db } from "../db";
-import { DEFAULT_ADONG_CD, isAdongCd, type ApiStore } from "./storeApi";
-import { NO_STATS, type Stats } from "./storeStats";
+import { DEFAULT_ADONG_CD, getRegionStores, getStore, isAdongCd, type ApiStore } from "./storeApi";
+import { getRegionStats, NO_STATS, type Stats } from "./storeStats";
 
 // 지금 보고 있는 지역 (행정동 코드)
 //   ?area=27110565 를 보내면 그 지역, 아니면 로그인 회원의 기본 지역, 그것도 없으면 성내1동
@@ -15,6 +15,49 @@ export async function resolveArea(req: Request): Promise<string> {
     if (rows[0]?.default_adong_cd) return String(rows[0].default_adong_cd);
   }
   return DEFAULT_ADONG_CD;
+}
+
+// 가게 번호로 가게 모으기 (마이페이지: 지역과 상관없이 내 리뷰 · 찜 · 최근 본 가게 전부)
+//   상권정보 API는 1초에 보낼 수 있는 요청 수가 정해져 있어서 가게마다 따로 묻지 않아요
+//   ① 리뷰 · 찜이 있는 가게는 store_stats에 지역 코드가 있어요 → 지역 목록을 지역마다 한 번씩 (6시간 기억, 목록 화면과 같이 써요)
+//   ② 그래도 못 찾은 가게(찜 · 리뷰 없이 최근에 본 가게 등)만 하나씩 차례로 물어봐요
+//   상권정보에서 없어진 가게(폐업 등)는 빠져요
+export async function getStoresByIds(ids: string[]): Promise<Map<string, ApiStore>> {
+  const unique = [...new Set(ids)];
+  const result = new Map<string, ApiStore>();
+  if (unique.length === 0) return result;
+
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT DISTINCT adong_cd FROM store_stats WHERE store_id IN (?) AND adong_cd IS NOT NULL",
+    [unique]
+  );
+  const wanted = new Set(unique);
+  for (const row of rows) {
+    for (const store of await getRegionStores(String(row.adong_cd))) {
+      if (wanted.has(store.id)) result.set(store.id, store);
+    }
+  }
+  for (const id of unique) {
+    if (result.has(id)) continue;
+    try {
+      const store = await getStore(id); // 차례로 (한꺼번에 보내지 않아요)
+      if (store) result.set(id, store);
+    } catch (err) {
+      console.error("가게 하나 불러오기 실패", id, err instanceof Error ? err.message : err); // 이 가게만 빼고 보여 줘요
+    }
+  }
+  return result;
+}
+
+// 여러 지역에 흩어진 가게들의 숫자 (별점 · 랭킹 · 리뷰 수 · 찜 수): 가게마다 자기 지역 기준
+export async function getStatsForStores(stores: ApiStore[]): Promise<Map<string, Stats>> {
+  const regions = [...new Set(stores.map((s) => s.adongCd))];
+  const result = new Map<string, Stats>();
+  for (const code of regions) {
+    // 지역마다 차례로 (매주 계산하지 않는 지역은 상권정보를 다시 읽을 수 있어서 한꺼번에 보내지 않아요)
+    for (const [id, stats] of await getRegionStats(code)) result.set(id, stats);
+  }
+  return result;
 }
 
 // 두 좌표 사이 거리 (미터)

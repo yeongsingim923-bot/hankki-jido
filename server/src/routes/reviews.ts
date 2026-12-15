@@ -3,9 +3,9 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { db } from "../db";
 import { requireLogin } from "../middlewares/requireLogin";
 import { upload, savePhoto } from "../utils/photos";
-import { getRegionStores, StoreApiError } from "../utils/storeApi";
+import { StoreApiError } from "../utils/storeApi";
 import { ensureStats } from "../utils/storeStats";
-import { resolveArea } from "../utils/storeRows";
+import { getStoresByIds } from "../utils/storeRows";
 
 // 리뷰 (별점 하나 1~5 + 내용, 날짜는 작성일 기준)
 // 주소가 /api/stores/... 와 /api/reviews/... 두 가지라서 index.ts에서 "/api"에 연결해요
@@ -125,7 +125,7 @@ reviewsRouter.post("/stores/:storeId/reviews", requireLogin, upload.array("photo
 
 // ③ 내 리뷰 목록: GET /api/reviews/mine?order=latest&page=1&area=27110565  (로그인 필요)
 //   order: latest(최신순, 기본) · oldest(오래된 순)
-//   지금 고른 지역(area, 없으면 기본 지역)의 가게에 쓴 리뷰만 보여 줘요 (가게 이름은 상권정보 API에서)
+//   지역과 상관없이 내가 쓴 리뷰 전부 (12-15 변경: 예전엔 지금 고른 지역만). 가게 이름은 상권정보 API에서
 reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
   const order = typeof req.query.order === "string" ? req.query.order : "latest";
   if (!["latest", "oldest"].includes(order)) {
@@ -134,18 +134,6 @@ reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
   }
   const page = Math.max(1, Number(req.query.page) || 1);
   const memberId = req.session.memberId!;
-
-  let regionStores;
-  try {
-    regionStores = await getRegionStores(await resolveArea(req));
-  } catch (err) {
-    if (err instanceof StoreApiError) {
-      res.status(502).json({ message: "가게 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" });
-      return;
-    }
-    throw err;
-  }
-  const storeOf = new Map(regionStores.map((s) => [s.id, s]));
 
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT r.id, r.rating, r.content, r.created_at, r.updated_at, r.store_id,
@@ -158,6 +146,16 @@ reviewsRouter.get("/reviews/mine", requireLogin, async (req, res) => {
       ORDER BY r.created_at ${order === "oldest" ? "ASC" : "DESC"}, r.id`,
     [memberId]
   );
+  let storeOf;
+  try {
+    storeOf = await getStoresByIds(rows.map((r) => String(r.store_id)));
+  } catch (err) {
+    if (err instanceof StoreApiError) {
+      res.status(502).json({ message: "가게 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" });
+      return;
+    }
+    throw err;
+  }
   const mine = rows.filter((r) => storeOf.has(String(r.store_id)));
 
   res.json({
